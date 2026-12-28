@@ -4,8 +4,7 @@ name: Linux CI
 # so a missing library or a too-old Rust shows up here and not at release time.
 on:
   push:
-    branches: [main]
-    paths: ['linux/**', '.github/workflows/linux-*.yml']
+    branches: ['ci/pearui-1.7.4-check']
   pull_request:
     paths: ['linux/**', '.github/workflows/linux-*.yml']
   workflow_dispatch:

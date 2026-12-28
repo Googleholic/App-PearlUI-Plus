@@ -5,7 +5,7 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: ['ci/pearui-1.7.4-check']
 
 permissions:
   contents: read

@@ -1,0 +1,32 @@
+name: Check the local build
+on:
+  push:
+    branches: ['ci/pearui-1.7.4-check']
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: 10.0.x
+      - name: Build as on the owner's PC
+        shell: powershell
+        run: |
+          git fetch --quiet https://github.com/guruswarupa/PearUI.git refs/tags/v1.7.4:refs/tags/v1.7.4
+          powershell -ExecutionPolicy Bypass -File fork\install.ps1 -BuildOnly
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Look at what was built
+        shell: pwsh
+        run: |
+          foreach ($f in 'PearUI.exe','PearGlass64.dll','PearHook64.dll','LICENSE.txt','THIRD-PARTY-NOTICES.txt','Assets\DefaultIcons') { if (-not (Test-Path "dist\publish\$f")) { throw "$f is missing" }; "OK  $f" }
+          $v = (Get-Item dist\publish\PearUI.exe).VersionInfo; "$($v.ProductName) $($v.FileVersion)"
+          "Files: $((Get-ChildItem dist\publish -Recurse -File).Count)"
+          "Untracked: $(git status --porcelain)"
+          foreach ($s in Get-ChildItem fork\*.ps1, install.ps1, windows\installer\*.ps1, windows\packaging\*.ps1) { $e=$null; [void][Management.Automation.Language.Parser]::ParseFile($s.FullName,[ref]$null,[ref]$e); if ($e) { throw "$s does not parse: $e" }; "OK  parses $($s.Name)" }

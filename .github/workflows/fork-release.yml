@@ -5,7 +5,7 @@ name: Fork release
 # (The original project's release.yml runs on v* tags and needs its signing account; it is not used here.)
 on:
   push:
-    tags: ['fork-v*']
+    branches: ['ci/pearui-1.7.4-check']
   pull_request:
     paths: ['.github/workflows/fork-release.yml', 'fork/release.ps1', 'windows/installer/**', 'Directory.Build.props']
 

@@ -5,8 +5,7 @@ on:
   pull_request:
     paths: ['windows/native/PearHook/**', '.github/workflows/pearhook-tests.yml']
   push:
-    branches: [main]
-    paths: ['windows/native/PearHook/**', '.github/workflows/pearhook-tests.yml']
+    branches: ['ci/pearui-1.7.4-check']
 
 permissions:
   contents: read
