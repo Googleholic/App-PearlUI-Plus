@@ -27,6 +27,6 @@ jobs:
           dotnet-version: 10.0.x
       # The tests compile only the files they test, so the app is built too. The native parts have a workflow of their own.
       - name: Build the app
-        run: dotnet build src/PearUI/PearUI.csproj -c Release --nologo
+        run: dotnet build windows/src/PearUI/PearUI.csproj -c Release --nologo
       - name: Run the tests
-        run: dotnet test tests/PearUI.Tests -c Release --nologo
+        run: dotnet test windows/tests/PearUI.Tests -c Release --nologo

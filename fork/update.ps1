@@ -35,14 +35,14 @@ if ($LASTEXITCODE -ne 0) {
 if ($MergeOnly) { return }
 
 Write-Host '==> Testing' -ForegroundColor Cyan
-& (Join-Path $env:ProgramFiles 'dotnet\dotnet.exe') test (Join-Path $root 'tests\PearUI.Tests') -c Release --nologo
+& (Join-Path $env:ProgramFiles 'dotnet\dotnet.exe') test (Join-Path $root 'windows\tests\PearUI.Tests') -c Release --nologo
 if ($LASTEXITCODE -ne 0) {
     # The merge moves to a branch of its own, so main stays at what is installed. --keep never touches files changed in the meantime.
     $branch = "update/$tag"
     git branch --force $branch HEAD
     if ($LASTEXITCODE -eq 0) { git reset --quiet --keep $before }
     if ($LASTEXITCODE -ne 0) { throw "The tests failed with $tag. The installed PearUI was not changed, but the merge is still on main. Do not run fork\install.ps1 before it is fixed." }
-    throw "The tests failed with $tag (see above). The installed PearUI and main were not changed.`nThe merge is on the branch $branch. Fix it there (git switch $branch), run: dotnet test tests\PearUI.Tests`nThen: git switch main, git merge $branch, and fork\install.ps1"
+    throw "The tests failed with $tag (see above). The installed PearUI and main were not changed.`nThe merge is on the branch $branch. Fix it there (git switch $branch), run: dotnet test windows\tests\PearUI.Tests`nThen: git switch main, git merge $branch, and fork\install.ps1"
 }
 
 & (Join-Path $PSScriptRoot 'install.ps1')

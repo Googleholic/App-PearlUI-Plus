@@ -48,11 +48,11 @@ if ($Restore) {
 }
 
 Write-Host '==> Building' -ForegroundColor Cyan
-& (Join-Path $root 'native\PearHook\build.ps1')
-& (Join-Path $root 'native\PearGlass\build.ps1')
+& (Join-Path $root 'windows\native\PearHook\build.ps1')
+& (Join-Path $root 'windows\native\PearGlass\build.ps1')
 if (Test-Path $publish) { Remove-Item $publish -Recurse -Force }
 $dotnet = Join-Path $env:ProgramFiles 'dotnet\dotnet.exe'
-& $dotnet publish (Join-Path $root 'src\PearUI\PearUI.csproj') -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -p:DebugType=none -p:DebugSymbols=false -o $publish --nologo -v minimal
+& $dotnet publish (Join-Path $root 'windows\src\PearUI\PearUI.csproj') -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -p:DebugType=none -p:DebugSymbols=false -o $publish --nologo -v minimal
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $publish 'PearUI.exe'))) { throw 'The build failed. The installed PearUI was not changed.' }
 if ($BuildOnly) { Write-Host "Built $publish" -ForegroundColor Green; return }
 

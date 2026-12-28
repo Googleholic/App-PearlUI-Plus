@@ -4,8 +4,10 @@ obj/
 .vs/
 dist/
 *.pearui-backup
-native/PearHook/out/
+windows/native/PearHook/out/
 TestResults/
+# Build output left behind from before the Windows code moved into windows/
+/native/
 
 # Working copies of Claude Code, and things that must never reach this public repository
 .claude/worktrees/
@@ -15,3 +17,6 @@ TestResults/
 
 # WPF design-time build leftovers
 *_wpftmp.csproj
+
+# Linux build output
+linux/target/

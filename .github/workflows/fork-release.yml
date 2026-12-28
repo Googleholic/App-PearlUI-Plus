@@ -7,7 +7,7 @@ on:
   push:
     tags: ['fork-v*']
   pull_request:
-    paths: ['.github/workflows/fork-release.yml', 'fork/release.ps1', 'installer/**', 'Directory.Build.props']
+    paths: ['.github/workflows/fork-release.yml', 'fork/release.ps1', 'windows/installer/**', 'Directory.Build.props']
 
 permissions:
   contents: read
@@ -33,7 +33,7 @@ jobs:
           "version=$v" >> $env:GITHUB_OUTPUT
       - name: Run the tests
         shell: pwsh
-        run: dotnet test tests/PearUI.Tests -c Release --nologo
+        run: dotnet test windows/tests/PearUI.Tests -c Release --nologo
       - name: Build the installer
         shell: pwsh
         run: ./fork/release.ps1 -Version '${{ steps.ver.outputs.version }}' -Repo '${{ github.repository }}'

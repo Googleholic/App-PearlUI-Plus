@@ -6,14 +6,15 @@ Googleholic's own version of PearUI (a Mac-style menu bar, Dock, search and Cont
 - Original project: guruswarupa/PearUI (`upstream`, fetch only). Old fork Googleholic/PearUI (`old-fork`), left as it is.
 - Builds: dist\publish (install), dist\release (installer). dist\backup = official 1.6.9, keep it.
 - Installed app: %LOCALAPPDATA%\PearUI\app. Settings: %APPDATA%\PearUI (not touched by installs).
+- Since PearUI 1.7.4 the Windows app is in windows\ (src, native, tests, installer, packaging); new files of ours go there too. linux\ is the original's Linux edition: carried along unchanged, not built or published by us.
 - Secrets: none.
 
 ## How to run, build, deploy
 - Build and install over the running app: `fork\install.ps1` (on the owner's PC, run it from the Claude app's Terminal panel: the app sees a stale copy of AppData).
-- New PearUI releases: the weekly (Monday morning) `PearUI sync` workflow opens a pull request (or an issue when it clashes). Merge it only on the owner's yes, then `git pull` and run `fork\install.ps1`. By hand: `fork\update.ps1`.
-- Tests: `dotnet test tests\PearUI.Tests`.
+- New PearUI releases: the weekly (Monday morning) `PearUI sync` workflow opens a pull request (or an issue when it clashes). Merge it only on the owner's yes, then `git pull`, `git fetch upstream --tags` (the version number comes from their tag) and run `fork\install.ps1`. By hand: `fork\update.ps1`.
+- Tests: `dotnet test windows\tests\PearUI.Tests`.
 - Installer for others: `fork\release.ps1 -Version x.y.z.n` (releases go to Googleholic/PearlUI-Plus).
-- Publish: push a tag fork-vx.y.z.n (Fork release workflow builds, tests and publishes the installer); never push v* tags.
+- Publish: push a tag fork-vx.y.z.n (Fork release workflow builds, tests and publishes the installer); never push v* or linux-v* tags (they start the original project's release workflows).
 
 ## Rules and decisions
 - 22 Dec 2026: keep our own version as PearlUI+ in its own repo; no pull requests to the original.

@@ -25,9 +25,11 @@ The Mac's menu bar, Dock, instant search, All Apps, Control Center and Stage Man
 
 ## Based on PearUI
 
-PearlUI+ is built on [PearUI by Guru Swarupa](https://github.com/guruswarupa/PearUI), who made the original and deserves the credit. Every PearUI release is merged in, so everything PearUI does, PearlUI+ does too.
+PearlUI+ is built on [PearUI by Guru Swarupa](https://github.com/guruswarupa/PearUI), who made the original and deserves the credit. Every PearUI release is merged in, so everything PearUI does on Windows, PearlUI+ does too.
 
 Please report problems with PearlUI+ [here](https://github.com/Googleholic/PearlUI-Plus/issues), not to the original project. The Microsoft Store and `winget install PearUI` give you the original PearUI, not PearlUI+.
+
+PearlUI+ is for Windows. PearUI also has a Linux edition: its code comes along in `linux/`, unchanged, but for the packages and for help with it, go to [PearUI](https://github.com/guruswarupa/PearUI).
 
 ## What's added in PearlUI+
 
