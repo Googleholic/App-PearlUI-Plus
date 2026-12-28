@@ -2,6 +2,11 @@ use std::{cell::Cell, ffi::OsString, sync::Arc, time::{Instant, SystemTime}};
 
 use crate::{deco, element::WindowElement};
 
+use smithay::backend::allocator::dmabuf::Dmabuf;
+use smithay::wayland::{
+    dmabuf::{DmabufState, ImportNotifier},
+    viewporter::ViewporterState,
+};
 use smithay::{
     desktop::{PopupManager, Space, WindowSurfaceType, layer_map_for_output},
     input::{Seat, SeatState},
@@ -123,6 +128,12 @@ pub struct PearWm {
     pub data_device_state: DataDeviceState,
     /// Lets clipboard managers (`pear-clipd` via `wl-paste --watch`) see what is copied.
     pub data_control_state: DataControlState,
+    /// Lets programs hand over pictures that are already on the graphics chip (games, video, Xwayland).
+    pub dmabuf_state: DmabufState,
+    /// Such pictures waiting to be checked against the renderer, which the drawing loop holds.
+    pub dmabuf_pending: Vec<(Dmabuf, ImportNotifier)>,
+    /// Lets a program draw at one size and be shown at another; `xwayland-satellite` needs it.
+    pub viewporter_state: ViewporterState,
     pub seat: Seat<Self>,
 }
 
@@ -193,6 +204,9 @@ impl PearWm {
             seat_state,
             data_device_state: DataDeviceState::new::<Self>(&dh),
             data_control_state: DataControlState::new::<Self, _>(&dh, None, |_| true),
+            dmabuf_state: DmabufState::new(),
+            dmabuf_pending: Vec::new(),
+            viewporter_state: ViewporterState::new::<Self>(&dh),
             seat,
             display_handle: dh,
         }

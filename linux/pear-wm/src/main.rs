@@ -15,6 +15,7 @@ mod input;
 mod round;
 mod state;
 mod winit;
+mod x11;
 
 use smithay::reexports::{calloop::EventLoop, wayland_server::Display};
 use state::PearWm;
@@ -33,6 +34,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Clients we launch connect to us, not to the host compositor.
     unsafe { std::env::set_var("WAYLAND_DISPLAY", &state.socket_name) };
     tracing::info!("listening on WAYLAND_DISPLAY={}", state.socket_name.to_string_lossy());
+
+    x11::start();
 
     // `pear-wm -c <program>` starts a program inside the session.
     let mut args = std::env::args().skip(1);

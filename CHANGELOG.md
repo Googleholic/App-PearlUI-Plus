@@ -4,6 +4,10 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+- **Linux: X11 programs such as Steam now run.** Their windows are ordinary PearUI windows, with title bars and Dock icons. Needs `xwayland-satellite`, which the Arch and Fedora packages now bring in.
+- **Linux: programs can share graphics buffers with the compositor** (`linux-dmabuf`), so games and video can use the graphics chip.
+
 ### Changed
 - **Linux: a more Mac-like Dock.** Frosted glass, the same magnification as the Windows Dock, name bubbles with a pointer, one running dot per app, and a divider before apps that are open but not pinned.
 

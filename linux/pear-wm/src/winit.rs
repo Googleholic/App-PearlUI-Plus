@@ -2,9 +2,11 @@
 
 use std::time::Duration;
 
+use smithay::wayland::dmabuf::DmabufFeedbackBuilder;
 use smithay::{
     backend::{
-        renderer::{damage::OutputDamageTracker, element::surface::WaylandSurfaceRenderElement, gles::GlesRenderer},
+        egl::EGLDevice,
+        renderer::{ImportDma, damage::OutputDamageTracker, element::surface::WaylandSurfaceRenderElement, gles::GlesRenderer},
         winit::{self, WinitEvent},
     },
     output::{Mode, Output, PhysicalProperties, Subpixel},
@@ -38,6 +40,8 @@ pub fn init(event_loop: &mut EventLoop<PearWm>, state: &mut PearWm) -> Result<()
     };
     let (mut backend, winit) = winit::init_from_attributes(attributes)?;
 
+    share_graphics_buffers(backend.renderer(), state);
+
     let mode = Mode { size: backend.window_size(), refresh: 60_000 };
     let output = Output::new(
         "pear-nested".to_string(),
@@ -70,6 +74,13 @@ pub fn init(event_loop: &mut EventLoop<PearWm>, state: &mut PearWm) -> Result<()
             state.refresh_theme();
             state.hot_corner_tick();
             state.genie_tick();
+            for (dmabuf, notifier) in std::mem::take(&mut state.dmabuf_pending) {
+                if backend.renderer().import_dmabuf(&dmabuf, None).is_ok() {
+                    let _ = notifier.successful::<PearWm>();
+                } else {
+                    notifier.failed();
+                }
+            }
             // Idle: nothing changed, so draw nothing, but keep the loop alive at a gentle pace.
             if !state.needs_redraw && last_draw.elapsed() < Duration::from_millis(250) {
                 // Efficiency mode: the idle loop naps longer (the bar's and Dock's checks are spaced out the same way).
@@ -217,4 +228,22 @@ pub fn init(event_loop: &mut EventLoop<PearWm>, state: &mut PearWm) -> Result<()
     })?;
 
     Ok(())
+}
+
+/// Offers `linux-dmabuf`, telling programs which graphics chip we draw with so theirs end up on the same one.
+fn share_graphics_buffers(renderer: &mut GlesRenderer, state: &mut PearWm) {
+    use std::os::unix::fs::MetadataExt;
+    let node = EGLDevice::device_for_display(renderer.egl_context().display())
+        .ok()
+        .and_then(|d| d.render_device_path().ok())
+        .and_then(|path| std::fs::metadata(path).ok())
+        .map(|m| m.rdev());
+    let formats = renderer.dmabuf_formats();
+    match node.and_then(|device| DmabufFeedbackBuilder::new(device, formats).build().ok()) {
+        Some(feedback) => {
+            state.dmabuf_state.create_global_with_default_feedback::<PearWm>(&state.display_handle, &feedback);
+        }
+        // Without a graphics driver (software rendering) programs keep handing over ordinary memory.
+        None => tracing::info!("no render node: programs share pictures through memory"),
+    }
 }

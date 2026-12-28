@@ -31,6 +31,7 @@ Requires:       gtk4
 Requires:       gtk4-layer-shell
 Requires:       vte291-gtk4
 Requires:       cage
+Recommends:     xwayland-satellite
 Requires:       dbus-daemon
 Requires:       libxkbcommon
 Requires:       mesa-libEGL

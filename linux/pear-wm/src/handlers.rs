@@ -1,5 +1,7 @@
 //! Wayland protocol handlers for `PearWm`.
 
+use smithay::backend::allocator::dmabuf::Dmabuf;
+use smithay::wayland::dmabuf::{DmabufGlobal, DmabufHandler, DmabufState, ImportNotifier};
 use smithay::{
     backend::renderer::utils::on_commit_buffer_handler,
     delegate_dispatch2,
@@ -433,6 +435,15 @@ impl XdgDecorationHandler for PearWm {
     }
 
     fn decoration_destroyed(&mut self, _toplevel: ToplevelSurface) {}
+}
+
+impl DmabufHandler for PearWm {
+    fn dmabuf_state(&mut self) -> &mut DmabufState {
+        &mut self.dmabuf_state
+    }
+    fn dmabuf_imported(&mut self, _global: &DmabufGlobal, dmabuf: Dmabuf, notifier: ImportNotifier) {
+        self.dmabuf_pending.push((dmabuf, notifier));
+    }
 }
 
 delegate_dispatch2!(PearWm);
