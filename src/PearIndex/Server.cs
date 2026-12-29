@@ -81,10 +81,12 @@ internal sealed class Server
             case Ask.Search: answer = WriteHits(Search(pipe, q)); break;
             default: answer = WriteSizes(Sizes(pipe, q.Folders)); break;
         }
-        slow.CancelAfter(ToAsk);
-        await pipe.WriteAsync(answer, slow.Token);
+        // A new limit: waiting for the drives to be read may have taken longer than the first allows.
+        using var late = CancellationTokenSource.CreateLinkedTokenSource(_stop);
+        late.CancelAfter(ToAsk);
+        await pipe.WriteAsync(answer, late.Token);
         // Until the other side has read it and hangs up: hanging up here would throw away what it has not read.
-        _ = await pipe.ReadAsync(new byte[1], slow.Token);
+        _ = await pipe.ReadAsync(new byte[1], late.Token);
     }
 
     /// <param name="wait">Say it when all drives have been read, so that PearUI does not have to ask again and again.</param>
