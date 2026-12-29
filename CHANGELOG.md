@@ -4,6 +4,8 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [1.7.5] - 2026-12-29
+
 ### Added
 - **Linux: Preview and Player,** a picture viewer and a video and music player after the Mac's. They open pictures, videos and songs inside PearUI unless you choose another program.
 - **Linux: Quick Look in Finder shows much more:** pictures, PDFs, video, sound, text, folders and archives, with the arrow keys moving through the folder. The preview pane shows a PDF's first page and the start of a text file.
@@ -39,6 +41,8 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 - **Linux: some open windows had no Dock icon**, so a minimized one could not be brought back.
 - **Linux: closed PearUI programs stayed behind as `<defunct>` processes.**
 - **Linux: the pinned Terminal was missing from the Dock on a clean install** until it had been opened once.
+
+The Windows app itself is the same as 1.7.4.
 
 ## [1.7.4] - 2026-12-24
 
