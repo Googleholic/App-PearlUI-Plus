@@ -30,6 +30,28 @@ fn shell(command: &str) {
     }
 }
 
+/// The command for a screenshot of the whole screen, or of a dragged area: saved in Pictures, copied, and announced.
+/// `grim` and `slurp` talk to the compositor under this one; the clipboard is this one's.
+fn screenshot(area: bool) -> String {
+    let region = if area {
+        // A moment for the shortcut's keys to be let go before the area picker takes the keyboard.
+        "sleep 0.25; region=$(WAYLAND_DISPLAY=\"$host\" slurp) || exit 0\n"
+    } else {
+        ""
+    };
+    let flag = if area { " -g \"$region\"" } else { "" };
+    format!(
+        "host=${{PEAR_HOST_DISPLAY:-$WAYLAND_DISPLAY}}\n\
+         dir=\"$HOME/Pictures/Screenshots\"; mkdir -p \"$dir\"\n\
+         f=\"$dir/Screenshot $(date +'%Y-%m-%d %H-%M-%S').png\"\n\
+         {region}\
+         WAYLAND_DISPLAY=\"$host\" grim{flag} \"$f\" || exit 1\n\
+         wl-copy --type image/png < \"$f\" && said='Copied to the clipboard' || said='Saved in Pictures'\n\
+         gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+         --method org.freedesktop.Notifications.Notify Screenshot 0 \"$f\" 'Screenshot taken' \"$said\" '[]' '{{}}' 4000 >/dev/null"
+    )
+}
+
 /// Asks the menu bar to open one of its panels (clipboard, control, calendar, notifications).
 fn open_panel(name: &str) {
     if let Some(dir) = std::env::var_os("XDG_RUNTIME_DIR") {
@@ -106,7 +128,8 @@ impl PearWm {
             "win-bottomleft" => self.place(0.0, 0.5, 0.5, 0.5),
             "win-bottomright" => self.place(0.5, 0.5, 0.5, 0.5),
             "win-center" => self.center(),
-            "screenshot" => shell("mkdir -p \"$HOME/Pictures\"; f=\"$HOME/Pictures/Screenshot $(date +'%Y-%m-%d %H-%M-%S').png\"; grim -g \"$(slurp)\" \"$f\" && (wl-copy < \"$f\" 2>/dev/null; true)"),
+            "screenshot" => shell(&screenshot(false)),
+            "screenshot-area" => shell(&screenshot(true)),
             "volume-up" => shell("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ || pactl set-sink-volume @DEFAULT_SINK@ +5%"),
             "volume-down" => shell("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- || pactl set-sink-volume @DEFAULT_SINK@ -5%"),
             "volume-mute" => shell("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle || pactl set-sink-mute @DEFAULT_SINK@ toggle"),

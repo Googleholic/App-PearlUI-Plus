@@ -19,6 +19,7 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 - **Linux: a more Mac-like Dock.** Frosted glass, the same magnification as the Windows Dock, name bubbles with a pointer, one running dot per app, and a divider before apps that are open but not pinned.
 
 ### Fixed
+- **Linux: Print Screen works.** It saves the whole screen to Pictures/Screenshots and copies it; Super+Shift+S does the same for an area you drag.
 - **Linux: the brightness and sound sliders stay in step.** They follow the keyboard's keys while the panel is open, the speaker button shows when sound is muted, and a quick drag can no longer end on the wrong level.
 - **Linux: asking for administrator rights now shows a password box.** No authentication agent was running, so programs using `pkexec` stopped with error 127.
 - **Linux: About This PC shows each memory module** (size, type, speed, maker and slot), as on Windows, not only the total.

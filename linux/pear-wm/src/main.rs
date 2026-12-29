@@ -31,6 +31,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     winit::init(&mut event_loop, &mut state)?;
 
+    // Screenshots are taken by the compositor under us (this one has no screen capture), so its name is kept.
+    if let Some(host) = std::env::var_os("WAYLAND_DISPLAY") {
+        unsafe { std::env::set_var("PEAR_HOST_DISPLAY", host) };
+    }
+
     // Clients we launch connect to us, not to the host compositor.
     unsafe { std::env::set_var("WAYLAND_DISPLAY", &state.socket_name) };
     tracing::info!("listening on WAYLAND_DISPLAY={}", state.socket_name.to_string_lossy());
