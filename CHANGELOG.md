@@ -16,6 +16,7 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 - **Linux: a more Mac-like Dock.** Frosted glass, the same magnification as the Windows Dock, name bubbles with a pointer, one running dot per app, and a divider before apps that are open but not pinned.
 
 ### Fixed
+- **Linux: asking for administrator rights now shows a password box.** No authentication agent was running, so programs using `pkexec` stopped with error 127.
 - **Linux: About This PC shows each memory module** (size, type, speed, maker and slot), as on Windows, not only the total.
 - **Linux: full screen covers the whole screen.** Games and videos were fitted between the top bar and the Dock. Menus and notifications still show over them.
 - **Linux: the Wi-Fi and Bluetooth menus are the small menus of the Windows build,** and the pear, app and sound menus are no wider than there.

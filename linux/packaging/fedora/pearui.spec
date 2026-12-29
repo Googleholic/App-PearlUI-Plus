@@ -56,6 +56,7 @@ Requires:       zip
 Requires:       unzip
 Requires:       bsdtar
 Requires:       polkit
+Requires:       mate-polkit
 Requires:       xdg-desktop-portal-gtk
 Requires:       udisks2
 Requires:       rsms-inter-fonts

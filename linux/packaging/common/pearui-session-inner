@@ -1,6 +1,14 @@
 #!/bin/sh
 # What runs inside the PearUI session (started by pear-wm): the desktop's own programs.
 export GDK_BACKEND=wayland
+# The password box for anything that asks to run as administrator. Without an agent pkexec just fails (error 127).
+for agent in \
+  /usr/lib/mate-polkit/polkit-mate-authentication-agent-1 \
+  /usr/lib/*-linux-gnu/polkit-mate/polkit-mate-authentication-agent-1 \
+  /usr/libexec/polkit-mate-authentication-agent-1
+do
+  if [ -x "$agent" ]; then "$agent" & break; fi
+done
 pear-wallpaper &
 sleep 0.5
 pear-bar &
