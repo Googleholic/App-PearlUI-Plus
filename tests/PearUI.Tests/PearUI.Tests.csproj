@@ -150,6 +150,10 @@
     <Compile Include="..\..\src\PearUI\Launcher\FileRank.cs" Link="Linked\FileRank.cs" />
     <Compile Include="..\..\src\PearUI\Launcher\FileIndexStore.cs" Link="Linked\FileIndexStore.cs" />
     <Compile Include="..\..\src\PearUI\Launcher\FileIndexStore.File.cs" Link="Linked\FileIndexStore.File.cs" />
+    <Compile Include="..\..\src\PearUI\Launcher\IndexProtocol.cs" Link="Linked\IndexProtocol.cs" />
+    <Compile Include="..\..\src\PearIndex\MftRecord.cs" Link="Linked\MftRecord.cs" />
+    <Compile Include="..\..\src\PearIndex\SizeTree.cs" Link="Linked\SizeTree.cs" />
+    <Compile Include="..\..\src\PearIndex\DriveNames.cs" Link="Linked\DriveNames.cs" />
     <Compile Include="..\..\src\PearUI\Launcher\IndexFile.cs" Link="Linked\IndexFile.cs" />
     <Compile Include="..\..\src\PearUI\Launcher\FileIndex.cs" Link="Linked\FileIndex.cs" />
     <Compile Include="..\..\src\PearUI\Actions\ClaudeLinks.cs" Link="Linked\ClaudeLinks.cs" />

@@ -21,7 +21,29 @@ internal static class SearchPlacesPanel
         var alone = new StackPanel();
         panel.Children.Add(Label(Loc.T("SEARCH FOR FILES IN")));
         panel.Children.Add(Styled(new Border { Child = places }, "Card"));
-        panel.Children.Add(Hint(Loc.T("Drives that Windows Search does not cover in full get an index of PearlUI+'s own: only the names, kept in memory, made once after a start and then kept up to date as files change. Build output, packages, caches and installed programs are left out.")));
+        panel.Children.Add(Hint(Loc.T("Drives that Windows Search does not cover in full get an index of PearlUI+'s own: only names, kept on this PC and up to date as files change. Build output, packages, caches and installed programs are left out.")));
+        var service = Switch(DriveIndexService.On, Loc.T("Instant index for this PC's drives"));
+        var serviceRow = Row(Loc.T("Instant index for this PC's drives"), "", service, out var serviceAbout);
+        service.Click += async (_, _) =>
+        {
+            service.IsEnabled = false;
+            await DriveIndexService.Switch(service.IsChecked == true);
+            ShowService();
+        };
+        void ShowService()
+        {
+            bool on = DriveIndexService.On;
+            (service.IsChecked, service.IsEnabled) = (on, on || DriveIndexService.Available);
+            var drives = DriveIndexService.Drives;
+            serviceAbout.Text = !DriveIndexService.Available && !on ? Loc.T("This copy of PearlUI+ came without it.")
+                : !on ? Loc.T("Names and folder sizes at once, from each built-in drive's own file table. This needs a small Windows service with full access to the drives, so an administrator has to agree. It answers only you, about files you can open.")
+                : DriveIndexService.Outdated ? Loc.T("From another version of PearlUI+. Turn it off and on again to update it.")
+                : drives.Count == 0 ? Loc.T("It does not answer at the moment. PearlUI+ uses its own index meanwhile.")
+                : drives.All(d => d.Ready) ? Loc.F("On for {0}", string.Join(", ", drives.Select(d => d.Root[..2])))
+                : Loc.T("Reading the drives…");
+        }
+        ShowService();
+        panel.Children.Add(Styled(new Border { Child = serviceRow, Margin = new Thickness(0, 10, 0, 0) }, "Card"));
         panel.Children.Add(Label(Loc.T("FOLDERS LEFT ALONE")));
         panel.Children.Add(Styled(new Border { Child = alone }, "Card"));
 
@@ -119,17 +141,18 @@ internal static class SearchPlacesPanel
         web.Children.Add(Row(Loc.T("Browser bookmarks"), Loc.T("From Chrome, Edge, Brave, Vivaldi, Opera and Chromium. Only their bookmark files are read, never the history or passwords, and nothing leaves this PC."), bookmarks));
         panel.Children.Add(Styled(new Border { Child = web }, "Card"));
 
-        void Fill() => panel.Dispatcher.BeginInvoke(() => { FillPlaces(); FillAlone(); });
+        void Fill() => panel.Dispatcher.BeginInvoke(() => { FillPlaces(); FillAlone(); ShowService(); });
         FillPlaces();
         FillAlone();
-        panel.Loaded += (_, _) => { FileSearch.Changed -= Fill; FileSearch.Changed += Fill; SettingsStore.Changed -= Fill; SettingsStore.Changed += Fill; FileSearch.Wake(); Fill(); ShowClaude(); };
-        panel.Unloaded += (_, _) => { FileSearch.Changed -= Fill; SettingsStore.Changed -= Fill; };
+        panel.Loaded += (_, _) => { DriveIndexService.Changed -= Fill; DriveIndexService.Changed += Fill; FileSearch.Changed -= Fill; FileSearch.Changed += Fill; SettingsStore.Changed -= Fill; SettingsStore.Changed += Fill; FileSearch.Wake(); Fill(); ShowClaude(); };
+        panel.Unloaded += (_, _) => { DriveIndexService.Changed -= Fill; FileSearch.Changed -= Fill; SettingsStore.Changed -= Fill; };
         return panel;
     }
 
     private static string About(FileSearch.Place p) =>
         !p.On ? Loc.T(p.Far ? "Not searched. In the cloud or on the network: turn it on to read its names." : "Not searched")
         : p.Windows ? Loc.T("From the Windows Search index")
+        : p.Service is { } s ? Loc.F("{0} names, from the instant index", s.Names.ToString("N0"))
         : p.Own == null ? null
         : p.Own.Building ? Loc.F("Going through it… {0} names so far", p.Own.Count.ToString("N0"))
         : !p.Own.Ready ? Loc.T("Can't be read at the moment")

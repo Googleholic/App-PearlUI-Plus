@@ -5,6 +5,9 @@ PearlUI+ changes are listed first. Below them is the changelog of the original P
 ## PearlUI+ Unreleased
 
 ### Added
+- **Folders open at once:** Finder reads a folder while the pointer rests on it, and a new window's first folder while the window is being made. Cloud and network drives, and drives that may be asleep, are left out. Switch in Settings → Finder.
+- **Search is ready right after a start:** the list of file names is kept in a file in your own AppData folder between starts, used at once, and quietly checked against the drives a few minutes later.
+- **An instant index for this PC's drives** (off until you switch it on in Settings → Search): a small Windows service that reads the file table of built-in NTFS drives, so names and folder sizes are there at once and stay up to date. Windows tells it about changes; it does not keep asking.
 - **Claude usage in the menu bar**, when Claude Code is on this PC: the session, the week, each model and an estimate for the month, and the Claude sessions that are running, with a banner when one finishes or needs an answer.
 - **A VPN item** for Private Internet Access: connect, disconnect, or a 5-minute pause that always reconnects. Also a Control Center tile.
 - **Search looks on every built-in drive and in your cloud folders**, shows the 24 best files, and lets you choose the web search engine. "Search the web" now uses Google unless you choose another; it was Bing.

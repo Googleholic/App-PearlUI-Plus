@@ -32,6 +32,9 @@ internal sealed class FolderSizes
     private readonly Dictionary<string, (Total Total, DateTime At)> _known = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _doors = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Somebody who knows how much is in folders without looking (the drive index service): null for one it can't say, or for all of them.</summary>
+    public Func<IReadOnlyList<string>, CancellationToken, Task<IReadOnlyList<Total?>>> Quick { get; set; }
+
     public FolderSizes(int most = 20_000, Func<DateTime> now = null) => (_most, _now) = (most, now ?? (() => DateTime.UtcNow));
 
     // ---------------------------------------------------------------- what is remembered
@@ -84,6 +87,15 @@ internal sealed class FolderSizes
     /// <param name="aside">Nobody is waiting for it: the disk serves everything else first.</param>
     public async Task Run(string drive, IReadOnlyList<string> folders, Action<List<Found>> found, bool aside, CancellationToken stop)
     {
+        if (Quick is { } quick && folders.Count > 0 && await quick(folders, stop).ConfigureAwait(false) is { } told)
+        {
+            if (stop.IsCancellationRequested) return;
+            // Not remembered: it is asked again as quickly, and knows of every change.
+            var batch = folders.Zip(told).Where(t => t.Second != null).Select(t => new Found(t.First, t.Second.Value, true)).ToList();
+            if (batch.Count > 0) found(batch);
+            folders = folders.Where((_, i) => told[i] == null).ToList();
+            if (folders.Count == 0) return;
+        }
         var door = _doors.GetOrAdd(drive, _ => new SemaphoreSlim(1));
         var asked = _now();
         try { await door.WaitAsync(stop).ConfigureAwait(false); } catch (OperationCanceledException) { return; }

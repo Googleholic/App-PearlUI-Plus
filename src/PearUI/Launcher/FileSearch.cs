@@ -11,8 +11,9 @@ namespace PearUI.Launcher;
 internal static class FileSearch
 {
     /// <summary>One line in Settings.</summary>
+    /// <param name="Service">The drive index service knows it.</param>
     /// <param name="Far">In the cloud or on the network: only searched when it was turned on.</param>
-    public sealed record Place(string Path, string Name, FileIndex Own, bool Windows, bool On, bool Far);
+    public sealed record Place(string Path, string Name, FileIndex Own, bool Windows, bool On, bool Far, IndexProtocol.Drive? Service = null);
 
     /// <summary>More than fits on the screen: the list scrolls.</summary>
     public const int Most = 24;
@@ -29,6 +30,7 @@ internal static class FileSearch
     private static volatile string[] _windows = Array.Empty<string>();
     /// <summary>Places that are off, but inside one Windows is asked about.</summary>
     private static volatile string[] _without = Array.Empty<string>();
+    private static volatile string[] _service = Array.Empty<string>();
     private static List<Place> _places = new();
     private static readonly HashSet<string> _off = new(StringComparer.OrdinalIgnoreCase);   // of which nothing is kept in a file
     private static string[] _leaveAlone = Array.Empty<string>();
@@ -51,6 +53,8 @@ internal static class FileSearch
         SettingsStore.Changed += Soon;
         Drives.Changed += Update;
         Finder.Places.Changed += Update;
+        DriveIndexService.Changed += Soon;
+        DriveIndexService.Look();
         await Task.Delay(Settle);
         Wake();
     }
@@ -61,7 +65,7 @@ internal static class FileSearch
     public static void Wake()
     {
         if (!S.LauncherSearchFiles) return;
-        if (_awake) { foreach (var i in _own) i.Refresh(); return; }
+        if (_awake) { DriveIndexService.Look(); foreach (var i in _own) i.Refresh(); return; }
         _awake = true;
         CloudFolders.Look();
         _ = Drives.Refresh();
@@ -128,12 +132,15 @@ internal static class FileSearch
         var windows = new List<string>();
         var places = new List<Place>();
         var own = new List<FileIndex>();
+        var service = new List<string>();
         foreach (var (path, name, far) in found)
         {
             bool on = S.LauncherSearchFiles && On(path, far);
             bool byWindows = IsHome(path) || Covered.GetValueOrDefault(path);
             FileIndex index = null;
+            var known = on && !byWindows ? DriveIndexService.For(path) : null;
             if (on && byWindows) { if (!windows.Any(w => Inside(path, w))) windows.Add(path); }
+            else if (known != null) service.Add(path);
             else if (on)
             {
                 if (!Own.TryGetValue(path, out index) || all)
@@ -148,11 +155,11 @@ internal static class FileSearch
             // Switched off: the names that were kept of it go too.
             if (!on && _off.Add(path)) _ = Task.Run(new IndexFile(Kept, path, alone).Drop);
             else if (on) _off.Remove(path);
-            places.Add(new Place(path, name, index, byWindows, On(path, far), far));
+            places.Add(new Place(path, name, index, byWindows, On(path, far), far, known));
         }
         foreach (var gone in Own.Where(o => !own.Contains(o.Value)).ToList()) { gone.Value.Dispose(); Own.Remove(gone.Key); }
         bool news = !places.SequenceEqual(_places);
-        (_own, _windows, _places) = (own.ToArray(), windows.ToArray(), places);
+        (_own, _windows, _service, _places) = (own.ToArray(), windows.ToArray(), service.ToArray(), places);
         _without = places.Where(p => !p.On && windows.Any(w => Inside(p.Path, w))).Select(p => p.Path).ToArray();
         if (news) Changed?.Invoke();
     }
@@ -167,7 +174,12 @@ internal static class FileSearch
         if (words.Sum(w => w.Length) < 2) return;
         var (own, windows, alone) = (_own, _windows, _leaveAlone.Concat(_without).ToArray());
         var fromWindows = Task.Run(() => WindowsIndex.Search(words, windows, 200, ct), ct);
+        var asked = _service.Select(root => DriveIndexService.Search(root, words, Most * 4, ct)).ToList();
+        // The user's own folder comes from Windows, which also knows what is in files; the names in it are here sooner.
+        var home = windows.Any(w => IsHome(w)) && DriveIndexService.For(WindowsDrive) != null ? DriveIndexService.Search(WindowsDrive, words, IndexProtocol.MostHits, ct) : null;
         var mine = own.AsParallel().SelectMany(i => i.Search(words, Most * 2, ct)).ToList();
+        foreach (var hits in await Task.WhenAll(asked)) if (hits != null) mine.AddRange(hits.Where(h => !FileNoise.LeftAlone(h.Path, alone)));
+        if (home != null && await home is { } near) mine.AddRange(near.Where(h => Inside(h.Path, Home) && !FileNoise.Inside(Home, h.Path) && !FileNoise.LeftAlone(h.Path, alone)));
         if (ct.IsCancellationRequested) return;
         if (await Task.WhenAny(fromWindows, Task.Delay(250, ct)) != fromWindows && mine.Count > 0 && !ct.IsCancellationRequested) ready(FileRank.Merge(mine, Most));
         var theirs = await fromWindows;

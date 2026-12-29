@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The drive index service (PearIndex.exe): off until it is switched on in Settings → Search. A program of its own, and a small one, because it
+       runs with the rights of Windows itself. It shares the names, the ranking and the protocol with PearUI by compiling the same files. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>PearIndex</AssemblyName>
+    <RootNamespace>PearUI.Index</RootNamespace>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <StackTraceSupport>false</StackTraceSupport>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <EventSourceSupport>false</EventSourceSupport>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <UseWindowsThreadPool>true</UseWindowsThreadPool>
+    <Version>1.0.0</Version>
+    <AssemblyTitle>PearlUI+ drive index</AssemblyTitle>
+    <Product>PearlUI+</Product>
+    <Company>Googleholic</Company>
+    <ApplicationIcon>..\PearUI\PearUI.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Otherwise the full path of the build folder is written into the program. -->
+    <LinkerArg Include="/PDBALTPATH:PearIndex.pdb" />
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+    <Compile Include="..\PearUI\Launcher\FileIndexStore.cs" Link="Shared\FileIndexStore.cs" />
+    <Compile Include="..\PearUI\Launcher\FileNoise.cs" Link="Shared\FileNoise.cs" />
+    <Compile Include="..\PearUI\Launcher\FileRank.cs" Link="Shared\FileRank.cs" />
+    <Compile Include="..\PearUI\Launcher\IndexProtocol.cs" Link="Shared\IndexProtocol.cs" />
+  </ItemGroup>
+
+</Project>

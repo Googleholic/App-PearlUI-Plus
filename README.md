@@ -92,7 +92,8 @@ The Dock holds your pinned and running apps. Icons grow as you hover, bounce whe
 
 Press **`Alt` + `Space`** (or **`Win` + `S`**) to find apps, files, settings pages and commands, or just type a sum.
 
-- **Every drive:** files come from your user folder, your other built-in drives and your cloud folders. Where Windows Search doesn't cover a drive in full, PearlUI+ keeps its own list of the file names, in memory only. Choose the drives, and folders to leave out, in Settings → Search.
+- **Every drive:** files come from your user folder, your other built-in drives and your cloud folders. Where Windows Search doesn't cover a drive in full, PearlUI+ keeps its own list of the file names on this PC. Choose the drives, and folders to leave out, in Settings → Search.
+- **Instant index (optional):** a small Windows service that reads the file table of your built-in NTFS drives, for file names and folder sizes at once. It has full access to the drives, so it is off until you switch it on in Settings → Search and an administrator agrees. It answers only you, and only about files you can open yourself.
 - **Your search engine:** "Search the web" uses Google, Bing, DuckDuckGo or an address of your own.
 - **Claude:** with the Claude app installed, type `claude` and a question to start a chat, or choose *Start Claude Here* to open a Claude Code session in the folder in front.
 

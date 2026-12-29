@@ -18,10 +18,12 @@ if (Test-Path $publish) { Remove-Item $publish -Recurse -Force }
 dotnet publish (Join-Path $root 'src\PearUI\PearUI.csproj') -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true `
     -p:Version=$Version -p:PearUIVersionLocked=true -p:PearUIForkRelease=$Repo -p:DebugType=none -p:DebugSymbols=false -o $publish --nologo
 if ($LASTEXITCODE -ne 0) { throw 'The build failed.' }
+& (Join-Path $root 'src\PearIndex\build.ps1') -Out $publish
 
 $built = (Get-Item (Join-Path $publish 'PearUI.exe')).VersionInfo.FileVersion
 if ($built -ne $Version) { throw "Asked for $Version but PearUI.exe is $built." }
 if (-not (Test-Path (Join-Path $publish 'PearGlass64.dll'))) { throw 'PearGlass64.dll is missing from the build.' }
+if (-not (Test-Path (Join-Path $publish 'PearIndex.exe'))) { throw 'PearIndex.exe is missing from the build.' }
 
 # Nothing in it may say where on this PC it was built. Text in a program is stored in one-byte or two-byte letters.
 foreach ($file in Get-ChildItem $publish -Recurse -File -Include 'Pear*.dll', 'Pear*.exe', 'Pear*.json') {

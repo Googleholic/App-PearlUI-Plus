@@ -109,6 +109,16 @@ begin
   end;
 end;
 
+// The drive index service, if it was switched on in Settings: it is outside this folder, so only an administrator can take it away.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  ResultCode: Integer;
+begin
+  if (CurUninstallStep = usUninstall) and RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Services\PearUIDriveIndex') then
+    if not ShellExec('runas', ExpandConstant('{app}\PearIndex.exe'), 'uninstall', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
+      SuppressibleMsgBox('The drive index service could not be removed. To remove it, run "sc delete PearUIDriveIndex" as administrator and delete the folder "PearlUI+ Drive Index" in Program Files.', mbInformation, MB_OK, IDOK);
+end;
+
 // Upgrading: stop the running PearUI so its files can be replaced (this also gives the taskbar back).
 // It puts windows and the taskbar back first, so wait until it has really ended. A text returned here stops Setup before any file is changed.
 function PrepareToInstall(var NeedsRestart: Boolean): String;

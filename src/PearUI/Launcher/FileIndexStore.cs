@@ -114,12 +114,15 @@ internal sealed partial class FileIndexStore
 
     private Is IsOf(int id) { if (id == Root) return Is.Folder | Is.Unseen; var p = PageOf(id); return p.Is[id - p.First]; }
 
-    private string NameOf(int id) { var p = PageOf(id); return Encoding.UTF8.GetString(p.Name(id - p.First)); }
+    /// <summary>The name of an entry; nothing for the drive itself.</summary>
+    public string NameOf(int id) { lock (_gate) return id <= Root || id >= _count ? "" : NameAt(id); }
+
+    private string NameAt(int id) { var p = PageOf(id); return Encoding.UTF8.GetString(p.Name(id - p.First)); }
 
     private string PathOf(int id)
     {
         var parts = new Stack<string>();
-        for (int e = id; e != Root; e = ParentOf(e)) parts.Push(NameOf(e));
+        for (int e = id; e != Root; e = ParentOf(e)) parts.Push(NameAt(e));
         return _root + string.Join('\\', parts);
     }
 
@@ -243,6 +246,12 @@ internal sealed partial class FileIndexStore
         }
     }
 
+    /// <summary>The number of what has this name in a folder; -1 when there is none, or the folder is gone.</summary>
+    public int FindIn(int folder, string name)
+    {
+        lock (_gate) return folder < 0 || folder >= _count || (IsOf(folder) & (Is.Gone | Is.Closed)) != 0 ? -1 : Child(folder, name);
+    }
+
     private int Child(int folder, string name)
     {
         Span<char> chars = stackalloc char[512];
@@ -363,7 +372,7 @@ internal sealed partial class FileIndexStore
     private bool Above(int id, string word)
     {
         for (int p = ParentOf(id); p > Root; p = ParentOf(p))
-            if (NameOf(p).Contains(word, StringComparison.OrdinalIgnoreCase)) return true;
+            if (NameAt(p).Contains(word, StringComparison.OrdinalIgnoreCase)) return true;
         return false;
     }
 

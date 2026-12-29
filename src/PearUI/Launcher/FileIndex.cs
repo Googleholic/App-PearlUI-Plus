@@ -168,10 +168,10 @@ internal sealed class FileIndex : IDisposable
     /// <summary>Null: not to be kept. Closed: kept, but its contents are not.</summary>
     private (bool Closed, bool Unseen)? Look(string path, string name, FileAttributes attributes, string parent, Func<string, bool> beside)
     {
-        if ((attributes & FileAttributes.System) != 0 && (attributes & FileAttributes.Hidden) != 0) return null;
+        bool folder = (attributes & FileAttributes.Directory) != 0;
+        if (FileNoise.Judge(name, folder, (attributes & FileAttributes.System) != 0 && (attributes & FileAttributes.Hidden) != 0, parent, beside) is not { } look) return null;
         if (FileNoise.LeftAlone(path, _leaveAlone)) return (true, true);
-        if ((attributes & FileAttributes.Directory) == 0) return (false, false);
-        if (FileNoise.Is(name, parent, beside)) return (true, true);
+        if (!folder || look.Closed) return look;
         // A link to somewhere else is found there. Files kept in the cloud are marked in the same way and are not links.
         return ((attributes & FileAttributes.ReparsePoint) != 0 && IsLink(path), false);
     }

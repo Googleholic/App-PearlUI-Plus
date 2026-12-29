@@ -49,6 +49,14 @@ internal static class FileNoise
         return false;
     }
 
+    /// <summary>What an index does with a file or folder. Null: not to be kept. Closed: kept, but its contents are not. Unseen: not shown as a result either.</summary>
+    /// <param name="secret">Both hidden and one of the system's.</param>
+    public static (bool Closed, bool Unseen)? Judge(string name, bool folder, bool secret, string parent, Func<string, bool> beside)
+    {
+        if (secret) return null;
+        return folder && Is(name, parent, beside) ? (true, true) : (false, false);
+    }
+
     /// <summary>Whether a path below <paramref name="root"/> goes through a folder that is noise by name.</summary>
     public static bool Inside(string root, string path)
     {
