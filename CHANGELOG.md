@@ -5,6 +5,7 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 ## [Unreleased]
 
 ### Added
+- **Linux: Preview and Player,** a picture viewer and a video and music player after the Mac's. They open pictures, videos and songs inside PearUI unless you choose another program.
 - **Linux: Quick Look in Finder shows much more:** pictures, PDFs, video, sound, text, folders and archives, with the arrow keys moving through the folder. The preview pane shows a PDF's first page and the start of a text file.
 - **Linux: a right-click menu on the desktop,** as on Windows: New Folder, New Text Document, Paste, Open in Terminal, Add Widget, Change Wallpaper and Display Settings. Files go into the Desktop folder, which then opens.
 - **Linux: right-click a top bar icon** to move it left or right, or hide it. Hidden icons are listed behind an arrow, from where they come back.

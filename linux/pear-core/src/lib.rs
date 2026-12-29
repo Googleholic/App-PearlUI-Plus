@@ -17,6 +17,7 @@ pub mod clipboard;
 pub mod loc;
 pub mod folders;
 pub mod ical;
+pub mod media;
 
 use std::path::{Path, PathBuf};
 

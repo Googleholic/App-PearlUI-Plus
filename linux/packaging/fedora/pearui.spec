@@ -60,6 +60,7 @@ Requires:       mate-polkit
 Requires:       xdg-desktop-portal-gtk
 Requires:       udisks2
 Requires:       poppler-utils
+Requires:       gstreamer1-plugins-base
 Requires:       gstreamer1-plugins-good
 Recommends:     gstreamer1-libav
 Requires:       rsms-inter-fonts
@@ -98,6 +99,9 @@ sh linux/packaging/stage.sh %{buildroot}
 %{_datadir}/fonts/pearui/
 %{_datadir}/wayland-sessions/pearui.desktop
 %{_datadir}/applications/org.pearui.terminal.desktop
+%{_datadir}/applications/org.pearui.preview.desktop
+%{_datadir}/applications/org.pearui.player.desktop
+%{_datadir}/applications/pearui-mimeapps.list
 %{_datadir}/doc/pearui/
 
 %changelog

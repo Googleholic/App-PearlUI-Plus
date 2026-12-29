@@ -14,6 +14,8 @@ is missing). **Todo** = not started. **N/A** = a Windows-only idea with no Linux
 | `pear-launcher`, `pear-search` | All Apps, Search | AllApps, Launcher |
 | `pear-system`, `pear-settings` | System Settings, power menu, welcome tour | SettingsWindow, Onboarding |
 | `pear-finder` | Finder | Finder |
+| `pear-preview` | Preview, the picture viewer | (Windows Photos) |
+| `pear-player` | Player, videos and music | (Windows Media Player) |
 | `pear-terminal` | Terminal | Terminal |
 | `pear-activity` | Activity Monitor (Ctrl+Shift+Esc) | ActivityMonitor |
 | `pear-mission` | Mission Control and virtual desktops | VirtualDesktops, Task View |

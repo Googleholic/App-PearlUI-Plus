@@ -124,6 +124,48 @@ fn menus_for(app_id: &str) -> Vec<(&'static str, Vec<Item>)> {
             ("Window", window_menu()),
             ("Help", help_menu()),
         ],
+        "org.pearui.preview" => vec![
+            ("File", vec![
+                ("Open\u{2026}", "Ctrl+O", Act::Key("Ctrl+O")),
+                ("Move to Trash", "Delete", Act::Key("Delete")),
+                SEP,
+                ("Close Window", "Ctrl+W", Act::Key("Ctrl+W")),
+            ]),
+            ("Edit", vec![("Copy", "Ctrl+C", Act::Key("Ctrl+C"))]),
+            ("View", vec![
+                ("Zoom In", "+", Act::Key("Equal")),
+                ("Zoom Out", "-", Act::Key("Minus")),
+                ("Zoom to Fit", "0", Act::Key("0")),
+                ("Actual Size", "1", Act::Key("1")),
+                SEP,
+                ("Rotate Left", "Ctrl+L", Act::Key("Ctrl+L")),
+                ("Rotate Right", "Ctrl+R", Act::Key("Ctrl+R")),
+                SEP,
+                ("Enter/Exit Full Screen", "F", Act::Key("F")),
+            ]),
+            ("Window", window_menu()),
+            ("Help", help_menu()),
+        ],
+        "org.pearui.player" => vec![
+            ("File", vec![
+                ("Open\u{2026}", "Ctrl+O", Act::Key("Ctrl+O")),
+                SEP,
+                ("Close Window", "Ctrl+W", Act::Key("Ctrl+W")),
+            ]),
+            ("Playback", vec![
+                ("Play/Pause", "Space", Act::Key("Space")),
+                ("Back 10 Seconds", "J", Act::Key("J")),
+                ("Forward 10 Seconds", "L", Act::Key("L")),
+                SEP,
+                ("Previous", "Ctrl+Left", Act::Key("Ctrl+Left")),
+                ("Next", "Ctrl+Right", Act::Key("Ctrl+Right")),
+                SEP,
+                ("Mute", "M", Act::Key("M")),
+                ("Enter/Exit Full Screen", "F", Act::Key("F")),
+            ]),
+            ("Window", window_menu()),
+            ("Help", help_menu()),
+        ],
         "org.pearui.terminal" => vec![
             ("Shell", vec![
                 ("New Tab", "Ctrl+Shift+T", Act::Key("Ctrl+Shift+T")),

@@ -1536,3 +1536,27 @@ pub fn notification_icon(app: &str, icon: &str, size: i32) -> gtk::Image {
     image.set_pixel_size(size);
     image
 }
+
+// ---- document windows --------------------------------------------------------------------------
+
+/// The look shared by Preview and Player: a solid window in the theme's colours.
+pub const VIEWER_CSS: &str = "
+window.viewer { font-family: 'Inter', 'Noto Sans', 'Segoe UI', sans-serif; font-size: 13px; color: @pear_text; }
+window.viewer.dark { background: #1e1e22; }
+window.viewer.light { background: #f4f4f6; }
+window.viewer button.tool { background: none; border: none; box-shadow: none; outline: none; border-radius: 7px; min-height: 28px; min-width: 30px; padding: 0 6px; color: @pear_text; }
+window.viewer button.tool:hover { background: alpha(@pear_text, 0.12); }
+window.viewer button.tool:disabled { opacity: 0.35; }
+window.viewer button.tool.on { background: alpha(@pear_text, 0.18); }
+";
+
+/// Keeps a viewer window's colours in step with the theme.
+pub fn follow_theme(window: &gtk::ApplicationWindow) {
+    window.add_css_class("viewer");
+    let weak = window.downgrade();
+    watch_config(move |_| {
+        let Some(window) = weak.upgrade() else { return };
+        window.remove_css_class(if is_dark() { "light" } else { "dark" });
+        window.add_css_class(if is_dark() { "dark" } else { "light" });
+    });
+}
