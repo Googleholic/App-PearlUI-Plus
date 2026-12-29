@@ -25,7 +25,7 @@ use smithay::{
             protocol::{wl_buffer, wl_output, wl_seat, wl_surface::WlSurface},
         },
     },
-    utils::{SERIAL_COUNTER, Serial},
+    utils::{Logical, Rectangle, SERIAL_COUNTER, Serial},
     wayland::{
         buffer::BufferHandler,
         compositor::{CompositorClientState, CompositorHandler, CompositorState, get_parent, is_sync_subsurface},
@@ -88,6 +88,7 @@ impl CompositorHandler for PearWm {
                 window.on_commit();
                 window.sync_title();
             }
+            self.fit_new_window(&root);
         }
 
         // First commit of a toplevel: tell it its initial size/state.
@@ -108,6 +109,62 @@ impl CompositorHandler for PearWm {
                 xdg.send_configure().expect("initial popup configure");
             }
         }
+    }
+}
+
+/// Marks a window that has been fitted to the screen: it is done once, after which it is the person's to move.
+struct Fitted;
+
+impl PearWm {
+    /// A window's size is only known once it has drawn. One that does not fit where it was put, like a browser's Open and
+    /// Save windows on a small screen, is moved and if need be made smaller, so that its buttons can be reached.
+    fn fit_new_window(&mut self, surface: &WlSurface) {
+        let Some(window) = self.space.elements().find(|w| w.toplevel().is_some_and(|t| t.wl_surface() == surface)).cloned() else { return };
+        let size = smithay::desktop::space::SpaceElement::geometry(&window).size;
+        if size.w <= 0 || window.client_geometry().size.h <= 0 || !window.0.user_data().insert_if_missing(|| Fitted) {
+            return;
+        }
+        if window.is_fullscreen() || window.restore_point().is_some() {
+            return;
+        }
+        let (Some(output), Some(at)) = (self.space.outputs().next(), self.space.element_location(&window)) else { return };
+        let zone = layer_map_for_output(output).non_exclusive_zone();
+        let rect = fit(Rectangle::new(at, size), zone);
+        if rect.size != size {
+            if let Some(top) = window.toplevel() {
+                let title = size.h - window.client_geometry().size.h;
+                top.with_pending_state(|s| s.size = Some((rect.size.w, rect.size.h - title).into()));
+                top.send_pending_configure();
+            }
+        }
+        if rect.loc != at {
+            self.space.map_element(window, rect.loc, false);
+        }
+    }
+}
+
+/// `window` as it is if it lies inside `zone`, else moved (and shrunk, if it is larger) until it does.
+fn fit(window: Rectangle<i32, Logical>, zone: Rectangle<i32, Logical>) -> Rectangle<i32, Logical> {
+    let (w, h) = (window.size.w.min(zone.size.w), window.size.h.min(zone.size.h));
+    let x = window.loc.x.min(zone.loc.x + zone.size.w - w).max(zone.loc.x);
+    let y = window.loc.y.min(zone.loc.y + zone.size.h - h).max(zone.loc.y);
+    Rectangle::new((x, y).into(), (w, h).into())
+}
+
+#[cfg(test)]
+mod fit_tests {
+    use super::*;
+
+    fn rect(x: i32, y: i32, w: i32, h: i32) -> Rectangle<i32, Logical> {
+        Rectangle::new((x, y).into(), (w, h).into())
+    }
+
+    #[test]
+    fn a_window_ends_up_inside_the_free_area() {
+        let zone = rect(0, 28, 1366, 660);
+        assert_eq!(fit(rect(60, 68, 800, 500), zone), rect(60, 68, 800, 500));
+        assert_eq!(fit(rect(168, 68, 1300, 500), zone), rect(66, 68, 1300, 500));
+        assert_eq!(fit(rect(168, 68, 1600, 900), zone), zone);
     }
 }
 
@@ -135,6 +192,11 @@ impl XdgShellHandler for PearWm {
         self.needs_redraw = true;
         // Ask for server-side decoration: PearUI draws the title bar with the traffic lights.
         surface.with_pending_state(|s| s.decoration_mode = Some(DecorationMode::ServerSide));
+        // How much room there is, so that a window does not open bigger than the screen.
+        if let Some(output) = self.space.outputs().next() {
+            let room = layer_map_for_output(output).non_exclusive_zone().size;
+            surface.with_pending_state(|s| s.bounds = Some((room.w, room.h - crate::deco::TITLE_H).into()));
+        }
         // Cascade new windows inside the area the bar and Dock leave free.
         let n = self.space.elements().count() as i32;
         let origin = self

@@ -102,6 +102,7 @@ sh linux/packaging/stage.sh %{buildroot}
 %{_datadir}/applications/org.pearui.preview.desktop
 %{_datadir}/applications/org.pearui.player.desktop
 %{_datadir}/applications/pearui-mimeapps.list
+%{_datadir}/xdg-desktop-portal/pearui-portals.conf
 %{_datadir}/doc/pearui/
 
 %changelog

@@ -21,6 +21,7 @@ install -m755 "$here/common/pearui-session-inner" "$dest/usr/lib/pearui/session-
 install -m644 "$here/common/pearui.desktop" "$dest/usr/share/wayland-sessions/pearui.desktop"
 # The Terminal is pinned to the Dock from the first start, so its menu entry cannot wait until it has been run once.
 install -D -m644 "$here/common/org.pearui.terminal.desktop" "$dest/usr/share/applications/org.pearui.terminal.desktop"
+install -D -m644 "$here/common/pearui-portals.conf" "$dest/usr/share/xdg-desktop-portal/pearui-portals.conf"
 # Preview and Player, and their being what opens pictures, videos and music inside PearUI.
 for a in preview player; do
     install -m644 "$here/common/org.pearui.$a.desktop" "$dest/usr/share/applications/org.pearui.$a.desktop"
