@@ -287,6 +287,12 @@ button.media-skip:hover {{ background: @pear_hover; opacity: 1.0; }}
 }}
 .pear-flow .cc-pill:hover {{ background: alpha(@pear_glass, 1.0); border-color: alpha(@pear_text, 0.3); }}
 
+.notif-group {{ font-size: 12px; font-weight: 600; color: @pear_secondary; padding: 3px 4px 0 4px; }}
+.notif-card {{ background: @pear_tile; border-radius: 14px; padding: 9px 11px; }}
+button.notif-clear {{ min-height: 0; padding: 4px 12px; border-radius: 12px; border: none; box-shadow: none; background: @pear_tile; color: @pear_text; font-size: 12px; }}
+button.notif-clear:hover {{ background: @pear_hover; }}
+button.notif-close {{ min-height: 18px; min-width: 18px; padding: 0; border-radius: 10px; border: 1px solid alpha(@pear_text, 0.2); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); background: @pear_popup_bg; color: @pear_text; -gtk-icon-size: 11px; }}
+
 /* The Control Center itself is compact, with the Windows one's sizes. */
 .cc-center .cc-card {{ border-radius: 18px; padding: 8px 10px; }}
 .cc-center .cc-card.cc-tile {{ border-radius: 16px; padding: 8px 1px; }}
@@ -1508,4 +1514,25 @@ pub fn quiet_gpu_done() {
             std::env::remove_var(OURS);
         }
     }
+}
+
+// ---- notification pictures ---------------------------------------------------------------------
+
+/// The picture a notification comes with, when it is a file (a screenshot, an album cover).
+pub fn notification_picture(icon: &str) -> Option<std::path::PathBuf> {
+    let path = std::path::PathBuf::from(icon.strip_prefix("file://").unwrap_or(icon));
+    (path.is_absolute() && path.is_file()).then_some(path)
+}
+
+/// The icon of the program that sent a notification: the themed one it named, else its app's, else a bell.
+pub fn notification_icon(app: &str, icon: &str, size: i32) -> gtk::Image {
+    let named = (!icon.is_empty() && notification_picture(icon).is_none()).then(|| gio::ThemedIcon::new(icon).upcast::<gio::Icon>());
+    let found = named.or_else(|| user_apps().iter().find(|a| a.name().eq_ignore_ascii_case(app)).and_then(app_icon));
+    let image = match found {
+        Some(icon) => gtk::Image::from_gicon(&icon),
+        // A sender with a picture and no app (a screenshot), or nothing at all.
+        None => gtk::Image::from_icon_name(if notification_picture(icon).is_some() { "image-x-generic" } else { "preferences-system-notifications" }),
+    };
+    image.set_pixel_size(size);
+    image
 }

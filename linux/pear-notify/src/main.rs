@@ -26,13 +26,16 @@ const XML: &str = r#"<node><interface name='org.freedesktop.Notifications'>
 
 const CSS: &str = "
 window.pear-notify { background: transparent; }
-.note { color: @pear_text; padding: 11px 12px; font-family: 'Inter', 'Noto Sans', 'Segoe UI', sans-serif; }
+.note { color: @pear_text; padding: 11px 13px; font-family: 'Inter', 'Noto Sans', 'Segoe UI', sans-serif; }
 .note-app { font-size: 11px; opacity: 0.6; }
 .note-summary { font-size: 13px; font-weight: 600; }
 .note-body { font-size: 12.5px; opacity: 0.85; }
-button.note-close { background: none; border: none; box-shadow: none; padding: 2px 5px; min-height: 0; min-width: 0; border-radius: 10px; color: @pear_secondary; opacity: 0; }
-.note:hover button.note-close { opacity: 1; }
-button.note-close:hover { background: alpha(@pear_text, 0.14); color: @pear_text; }
+@keyframes note-in { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: none; } }
+.note-in { animation: note-in 240ms ease-out; }
+.note-thumb { border-radius: 7px; }
+button.note-action { min-height: 0; padding: 4px 12px; border-radius: 8px; border: none; box-shadow: none; background: alpha(@pear_text, 0.12); color: @pear_text; font-size: 12px; }
+button.note-action:hover { background: alpha(@pear_text, 0.22); }
+button.note-close { min-height: 18px; min-width: 18px; padding: 0; margin: 1px; border-radius: 10px; border: 1px solid alpha(@pear_text, 0.2); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); background: @pear_popup_bg; color: @pear_text; -gtk-icon-size: 11px; }
 ";
 
 #[derive(Clone)]
@@ -102,17 +105,11 @@ impl Service {
         }
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
         row.add_css_class("note");
-        let icon = if note.icon.starts_with('/') {
-            gtk::Image::from_file(&note.icon)
-        } else if !note.icon.is_empty() {
-            gtk::Image::from_icon_name(&note.icon)
-        } else {
-            gtk::Image::from_icon_name("dialog-information")
-        };
-        icon.set_pixel_size(36);
-        icon.set_valign(gtk::Align::Start);
+        let icon = pear_ui::notification_icon(&note.app, &note.icon, 34);
+        icon.set_valign(gtk::Align::Center);
         let text = gtk::Box::new(gtk::Orientation::Vertical, 1);
         text.set_hexpand(true);
+        text.set_valign(gtk::Align::Center);
         let mk = |s: &str, class: &str, lines: i32| {
             let l = gtk::Label::new(Some(s));
             l.add_css_class(class);
@@ -121,32 +118,88 @@ impl Service {
             l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
             l.set_lines(lines);
             l.set_ellipsize(gtk::pango::EllipsizeMode::End);
-            l.set_max_width_chars(34);
+            l.set_max_width_chars(30);
             l
         };
-        text.append(&mk(&note.app.to_uppercase(), "note-app", 1));
+        let head = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        let from = mk(&note.app, "note-app", 1);
+        from.set_hexpand(true);
+        head.append(&from);
+        head.append(&mk("now", "note-app", 1));
+        text.append(&head);
         text.append(&mk(&note.summary, "note-summary", 2));
         if !note.body.is_empty() {
             // Bodies may carry a little markup; show it as plain text.
             let plain = note.body.replace("<b>", "").replace("</b>", "").replace("<i>", "").replace("</i>", "").replace("<u>", "").replace("</u>", "");
             text.append(&mk(&plain, "note-body", 3));
         }
-        let close = gtk::Button::from_icon_name("window-close-symbolic");
-        close.add_css_class("note-close");
-        close.set_valign(gtk::Align::Start);
-        close.set_focusable(false);
+        let id = note.id;
+        // The sender's own buttons ("Reply", "Open folder"): pairs of key and label.
+        let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        for pair in actions.chunks_exact(2).filter(|p| p[0] != "default").take(3) {
+            let button = gtk::Button::with_label(&pair[1]);
+            button.add_css_class("note-action");
+            button.set_focusable(false);
+            let (me, key) = (self.clone(), pair[0].clone());
+            button.connect_clicked(move |_| {
+                me.emit("ActionInvoked", (id, key.as_str()).to_variant());
+                me.close(id, 2);
+            });
+            buttons.append(&button);
+        }
+        if buttons.first_child().is_some() {
+            buttons.set_margin_top(6);
+            text.append(&buttons);
+        }
         row.append(&icon);
         row.append(&text);
-        row.append(&close);
+        if let Some(path) = pear_ui::notification_picture(&note.icon) {
+            let picture = gtk::Picture::for_filename(path);
+            picture.set_content_fit(gtk::ContentFit::Cover);
+            picture.set_can_shrink(true);
+            let frame = gtk::ScrolledWindow::new(); // holds the picture to the thumbnail's size
+            frame.set_policy(gtk::PolicyType::External, gtk::PolicyType::External);
+            frame.set_size_request(56, 40);
+            frame.set_valign(gtk::Align::Center);
+            frame.set_child(Some(&picture));
+            frame.add_css_class("note-thumb");
+            row.append(&frame);
+        }
 
-        let holder = gtk::Overlay::new();
-        holder.set_child(Some(&pear_ui::frost_top_right(14.0)));
-        holder.add_overlay(&row);
-        holder.set_measure_overlay(&row, true);
-        holder.set_width_request(340);
-        holder.set_margin_bottom(8);
+        let close = gtk::Button::from_icon_name("window-close-symbolic");
+        close.add_css_class("note-close");
+        close.set_halign(gtk::Align::Start);
+        close.set_valign(gtk::Align::Start);
+        close.set_focusable(false);
+        close.set_visible(false);
 
-        let id = note.id;
+        let card = gtk::Overlay::new();
+        card.set_child(Some(&pear_ui::frost_top_right(16.0)));
+        card.add_overlay(&row);
+        card.set_measure_overlay(&row, true);
+        card.add_overlay(&close);
+        // The width is set on the content itself, so that wrapped text is measured at the width it is shown in.
+        row.set_size_request(330, -1);
+        card.set_margin_bottom(8);
+
+        // While the pointer is on it, it shows its close button and does not go away.
+        let hovered = Rc::new(std::cell::Cell::new(false));
+        let motion = gtk::EventControllerMotion::new();
+        {
+            let (close, hovered) = (close.clone(), hovered.clone());
+            motion.connect_enter(move |_, _, _| {
+                hovered.set(true);
+                close.set_visible(true);
+            });
+        }
+        {
+            let (close, hovered) = (close.clone(), hovered.clone());
+            motion.connect_leave(move |_| {
+                hovered.set(false);
+                close.set_visible(false);
+            });
+        }
+        card.add_controller(motion);
         {
             let me = self.clone();
             close.connect_clicked(move |_| me.close(id, 2));
@@ -163,6 +216,10 @@ impl Service {
         }
         row.add_controller(click);
 
+        // Slides in from the edge (drawn only: the window keeps the card's full size from the start).
+        card.add_css_class("note-in");
+        let holder = card;
+
         self.list.prepend(&holder);
         self.banners.borrow_mut().push((id, holder.clone().upcast()));
         self.window.set_visible(true);
@@ -175,8 +232,17 @@ impl Service {
             _ => 5000,
         };
         if ms > 0 && !critical {
-            let me = self.clone();
-            glib::timeout_add_local_once(Duration::from_millis(ms as u64), move || me.close(id, 1));
+            let (me, shown) = (self.clone(), holder.downgrade());
+            glib::timeout_add_local(Duration::from_millis(ms as u64), move || {
+                if hovered.get() {
+                    return glib::ControlFlow::Continue;
+                }
+                // Not if a newer notification has taken its place under the same number.
+                if shown.upgrade().is_some_and(|s| s.parent().is_some()) {
+                    me.close(id, 1);
+                }
+                glib::ControlFlow::Break
+            });
         }
     }
 

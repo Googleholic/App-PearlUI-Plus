@@ -13,6 +13,7 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 - **Linux: programs can share graphics buffers with the compositor** (`linux-dmabuf`), so games and video can use the graphics chip.
 
 ### Changed
+- **Linux: redesigned notifications.** Banners slide in with the sender's icon, its buttons and any picture, and wait while the pointer is on them; the bell's list is grouped by app.
 - **Linux: a narrower Control Center,** the same width as the Windows one.
 - **Linux: All Apps and Search open at once.** They now start with the desktop and wait hidden (about 0.07 s to appear, from over 2 s on a laptop with NVIDIA's driver).
 - **Linux: windows open about a second sooner on laptops with NVIDIA graphics.** PearUI's own programs no longer load the NVIDIA libraries they do not use.

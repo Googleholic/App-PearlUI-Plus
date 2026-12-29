@@ -928,7 +928,7 @@ fn ago(secs: i64) -> String {
 
 pub fn notifications(app: &gtk::Application, button: &gtk::Button) {
     let content = vbox(6);
-    content.set_width_request(320);
+    content.set_width_request(300);
     let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let title = title_label("Notifications");
     title.set_hexpand(true);
@@ -955,43 +955,24 @@ pub fn notifications(app: &gtk::Application, button: &gtk::Button) {
     content.append(&empty);
     clear.set_sensitive(!notes.is_empty());
     if !notes.is_empty() {
-        let list = vbox(4);
-        for (id, app_name, time, summary, body, _icon) in notes.into_iter().take(20) {
-            let card = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-            card.add_css_class("cc-card");
-            let col = vbox(1);
-            col.set_hexpand(true);
-            let top = text(&format!("{}  \u{B7}  {}", app_name, ago(time)), "cc-sub");
-            top.set_xalign(0.0);
-            let s = text(&summary, "cc-title");
-            s.set_xalign(0.0);
-            s.set_wrap(true);
-            col.append(&top);
-            col.append(&s);
-            if !body.is_empty() {
-                let b = text(&body, "cc-sub");
-                b.set_xalign(0.0);
-                b.set_wrap(true);
-                b.set_lines(3);
-                b.set_ellipsize(gtk::pango::EllipsizeMode::End);
-                col.append(&b);
+        // Grouped by the app that sent them, the one with the newest first.
+        let mut groups: Vec<(String, Vec<(u32, i64, String, String, String)>)> = Vec::new();
+        for (id, app_name, time, summary, body, icon) in notes.into_iter().take(30) {
+            let note = (id, time, summary, body, icon);
+            match groups.iter_mut().find(|g| g.0 == app_name) {
+                Some(group) => group.1.push(note),
+                None => groups.push((app_name, vec![note])),
             }
-            let x = gtk::Button::from_icon_name("window-close-symbolic");
-            x.add_css_class("flat-btn");
-            x.set_focusable(false);
-            x.set_valign(gtk::Align::Start);
-            let (card2, list2, empty2, clear2) = (card.clone(), list.clone(), empty.clone(), clear.clone());
-            x.connect_clicked(move |_| {
-                notify_cmd(&format!("dismiss {id}"));
-                list2.remove(&card2);
-                if list2.first_child().is_none() {
-                    empty2.set_visible(true);
-                    clear2.set_sensitive(false);
-                }
-            });
-            card.append(&col);
-            card.append(&x);
-            list.append(&card);
+        }
+        let list = vbox(5);
+        for (app_name, group) in groups {
+            let section = vbox(5);
+            let name = text(&app_name, "notif-group");
+            section.append(&name);
+            for (id, time, summary, body, icon) in group {
+                section.append(&note_card(id, &app_name, time, &summary, &body, &icon, &list, &empty, &clear));
+            }
+            list.append(&section);
         }
         let scroll = gtk::ScrolledWindow::new();
         scroll.set_min_content_height(80);
@@ -1008,6 +989,86 @@ pub fn notifications(app: &gtk::Application, button: &gtk::Button) {
         });
     }
     panel_under(app, button, "pear-notifications", &content);
+}
+
+/// One notification in the bell's panel.
+#[allow(clippy::too_many_arguments)]
+fn note_card(id: u32, app_name: &str, time: i64, summary: &str, body: &str, icon: &str, list: &gtk::Box, empty: &gtk::Box, clear: &gtk::Button) -> gtk::Overlay {
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 9);
+    row.add_css_class("notif-card");
+    let image = pear_ui::notification_icon(app_name, icon, 28);
+    image.set_valign(gtk::Align::Start);
+    row.append(&image);
+    let column = vbox(1);
+    column.set_hexpand(true);
+    let top = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    let title = text(summary, "cc-title");
+    title.set_hexpand(true);
+    title.set_max_width_chars(24);
+    top.append(&title);
+    let when = text(&ago(time), "cc-sub");
+    when.set_wrap(false);
+    when.set_valign(gtk::Align::Start);
+    top.append(&when);
+    column.append(&top);
+    if !body.is_empty() {
+        let body = text(body, "cc-sub");
+        body.set_max_width_chars(30);
+        body.set_lines(3);
+        body.set_ellipsize(gtk::pango::EllipsizeMode::End);
+        column.append(&body);
+    }
+    if let Some(path) = pear_ui::notification_picture(icon) {
+        let picture = gtk::Picture::for_filename(&path);
+        picture.set_can_shrink(true);
+        picture.set_content_fit(gtk::ContentFit::Cover);
+        let frame = gtk::ScrolledWindow::new();
+        frame.set_policy(gtk::PolicyType::External, gtk::PolicyType::External);
+        frame.set_size_request(-1, 90);
+        frame.set_margin_top(5);
+        frame.set_child(Some(&picture));
+        column.append(&frame);
+        // Clicking it opens the picture.
+        let open = gtk::GestureClick::new();
+        open.connect_released(move |_, _, _, _| {
+            let uri = gtk::gio::File::for_path(&path).uri();
+            let _ = gtk::gio::AppInfo::launch_default_for_uri(&uri, None::<&gtk::gio::AppLaunchContext>);
+        });
+        frame.add_controller(open);
+    }
+    row.append(&column);
+
+    let card = gtk::Overlay::new();
+    card.set_child(Some(&row));
+    let x = gtk::Button::from_icon_name("window-close-symbolic");
+    x.add_css_class("notif-close");
+    x.set_focusable(false);
+    x.set_halign(gtk::Align::Start);
+    x.set_valign(gtk::Align::Start);
+    x.set_visible(false);
+    card.add_overlay(&x);
+    let motion = gtk::EventControllerMotion::new();
+    let shown = x.clone();
+    motion.connect_enter(move |_, _, _| shown.set_visible(true));
+    let hidden = x.clone();
+    motion.connect_leave(move |_| hidden.set_visible(false));
+    card.add_controller(motion);
+    let (weak, list, empty, clear) = (card.downgrade(), list.clone(), empty.clone(), clear.clone());
+    x.connect_clicked(move |_| {
+        notify_cmd(&format!("dismiss {id}"));
+        let Some(card) = weak.upgrade() else { return };
+        let Some(section) = card.parent().and_downcast::<gtk::Box>() else { return };
+        section.remove(&card);
+        // Only the app's name is left: the group goes too.
+        if section.first_child() == section.last_child() {
+            list.remove(&section);
+        }
+        if list.first_child().is_none() {
+            empty.set_visible(true);
+            clear.set_sensitive(false);
+        }
+    });
+    card
 }
 
 pub fn background_apps(app: &gtk::Application, button: &gtk::Button) {
