@@ -5,6 +5,7 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 ## [Unreleased]
 
 ### Added
+- **Linux: Quick Look in Finder shows much more:** pictures, PDFs, video, sound, text, folders and archives, with the arrow keys moving through the folder. The preview pane shows a PDF's first page and the start of a text file.
 - **Linux: a right-click menu on the desktop,** as on Windows: New Folder, New Text Document, Paste, Open in Terminal, Add Widget, Change Wallpaper and Display Settings. Files go into the Desktop folder, which then opens.
 - **Linux: right-click a top bar icon** to move it left or right, or hide it. Hidden icons are listed behind an arrow, from where they come back.
 - **Linux: trackpad tap to click, natural scrolling and gestures.** Three or four fingers: up for Mission Control, down for the desktop, sideways to change desktop; pinch with four for All Apps. Settings, Bluetooth & devices, Trackpad. PearUI now runs on `sway` for this, with `cage` as the fallback.

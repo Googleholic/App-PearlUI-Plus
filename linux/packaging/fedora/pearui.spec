@@ -59,6 +59,9 @@ Requires:       polkit
 Requires:       mate-polkit
 Requires:       xdg-desktop-portal-gtk
 Requires:       udisks2
+Requires:       poppler-utils
+Requires:       gstreamer1-plugins-good
+Recommends:     gstreamer1-libav
 Requires:       rsms-inter-fonts
 Requires:       google-noto-sans-fonts
 Requires:       google-noto-sans-cjk-fonts

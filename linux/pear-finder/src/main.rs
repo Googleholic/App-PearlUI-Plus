@@ -7,6 +7,7 @@
 //!   pear-finder <folder>   open that folder (a running Finder is told)
 
 mod fsops;
+mod quicklook;
 
 use std::{cell::{Cell, RefCell}, path::{Path, PathBuf}, rc::Rc, time::Duration};
 
@@ -66,6 +67,15 @@ list.fin-list { background: none; }
 box.fin-preview { background: alpha(@pear_text, 0.04); border-left: 1px solid alpha(@pear_text, 0.10); padding: 18px 16px; }
 .fin-preview-name { font-size: 14px; font-weight: 600; }
 .fin-preview-key { font-size: 11.5px; opacity: 0.55; }
+.fin-snippet { font-family: monospace; font-size: 10.5px; background: alpha(@pear_text, 0.07); border-radius: 8px; padding: 8px; }
+window.quicklook { color: @pear_text; }
+window.quicklook.dark { background: #2a2a30; }
+window.quicklook.light { background: #f6f6f8; }
+.ql-header { padding: 8px 12px; border-bottom: 1px solid alpha(@pear_text, 0.10); }
+.ql-stage { padding: 10px; }
+.ql-row { padding: 3px 8px; }
+button.ql-open { min-height: 0; padding: 4px 14px; border-radius: 8px; border: none; box-shadow: none; background: alpha(@pear_text, 0.12); color: @pear_text; }
+button.ql-open:hover { background: alpha(@pear_text, 0.22); }
 popover.fin-menu > contents { background: @pear_popup_bg; border: 1px solid @pear_popup_border; border-radius: 8px; padding: 4px; }
 popover.fin-menu button { background: none; border: none; box-shadow: none; outline: none; border-radius: 4px; padding: 3px 12px 4px 12px; min-height: 0; color: @pear_text; }
 popover.fin-menu button:hover { background: alpha(@pear_accent, 0.9); color: white; }
@@ -1846,69 +1856,6 @@ impl Finder {
         message(&self.window, &title, rows);
     }
 
-    fn quick_look(self: &Rc<Self>) {
-        let sel = self.selected();
-        let [e] = sel.as_slice() else { return };
-        let win = gtk::Window::new();
-        win.set_transient_for(Some(&self.window));
-        win.set_title(Some(&e.name));
-        win.set_default_size(640, 480);
-        win.set_decorated(false);
-        win.add_css_class("finder");
-        let body = gtk::Box::new(gtk::Orientation::Vertical, 8);
-        body.set_margin_top(14);
-        body.set_margin_bottom(14);
-        body.set_margin_start(14);
-        body.set_margin_end(14);
-        let name = label(&e.name);
-        name.add_css_class("fin-title");
-        body.append(&name);
-        let preview: gtk::Widget = if e.ctype.starts_with("image/") && !self.in_trash() {
-            // Made in the background at a size that fits the window, so even a huge photo opens at once.
-            let pic = pear_ui::file_thumb(&e.path, &e.ctype, None, 560);
-            pic.set_vexpand(true);
-            pic
-        } else if (e.ctype.starts_with("text/") || e.ctype == "application/json" || e.ctype == "application/x-shellscript") && !e.is_dir && !self.in_trash() {
-            let mut buf = vec![0u8; 20000];
-            let n = std::fs::File::open(&e.path).and_then(|mut f| std::io::Read::read(&mut f, &mut buf)).unwrap_or(0);
-            buf.truncate(n);
-            let view = gtk::TextView::new();
-            view.set_editable(false);
-            view.set_monospace(true);
-            view.buffer().set_text(&String::from_utf8_lossy(&buf));
-            let sc = gtk::ScrolledWindow::new();
-            sc.set_child(Some(&view));
-            sc.set_vexpand(true);
-            sc.upcast()
-        } else {
-            let box_ = gtk::Box::new(gtk::Orientation::Vertical, 8);
-            box_.set_vexpand(true);
-            box_.set_valign(gtk::Align::Center);
-            let icon = item_icon(e, 96);
-            icon.set_halign(gtk::Align::Center);
-            box_.append(&icon);
-            let sub = gtk::Label::new(Some(&format!("{}{}", e.kind, if e.is_dir { String::new() } else { format!(" \u{2014} {}", fsops::human_size(e.size)) })));
-            sub.add_css_class("fin-sub");
-            box_.append(&sub);
-            box_.upcast()
-        };
-        body.append(&preview);
-        win.set_child(Some(&body));
-        let keys = gtk::EventControllerKey::new();
-        {
-            let win = win.clone();
-            keys.connect_key_pressed(move |_, key, _, _| {
-                if key == gdk::Key::Escape || key == gdk::Key::space {
-                    win.close();
-                    return glib::Propagation::Stop;
-                }
-                glib::Propagation::Proceed
-            });
-        }
-        win.add_controller(keys);
-        win.present();
-    }
-
     fn open_in_terminal(&self, dir: &str) {
         if let Some(p) = pear_dir() {
             let _ = std::fs::create_dir_all(&p);
@@ -1967,6 +1914,9 @@ impl Finder {
                 big.set_halign(gtk::Align::Center);
                 big.set_margin_bottom(8);
                 self.preview.append(&big);
+                if !e.is_dir && e.used.is_none() && !self.in_trash() {
+                    self.peek(e, &big);
+                }
                 let name = label(&e.name);
                 name.add_css_class("fin-preview-name");
                 name.set_wrap(true);
@@ -1997,6 +1947,37 @@ impl Finder {
                 self.preview.append(&t);
                 let total: u64 = many.iter().map(|e| e.size).sum();
                 self.preview.append(&info("Total size", &fsops::human_size(total)));
+            }
+        }
+    }
+
+    /// In the preview pane: the first page of a PDF in place of its icon, the first lines of a text file under it.
+    fn peek(self: &Rc<Self>, e: &Entry, big: &gtk::Widget) {
+        if e.ctype == "application/pdf" {
+            let (pane, big, path) = (self.preview.clone(), big.clone(), e.path.clone());
+            glib::spawn_future_local(async move {
+                let page = gio::spawn_blocking(move || {
+                    quicklook::pdf_pages(&path, 1).into_iter().next().map(|p| (p.read_pixel_bytes().to_vec(), p.width(), p.height(), p.rowstride(), p.has_alpha()))
+                })
+                .await
+                .ok()
+                .flatten();
+                // Another item may have been picked meanwhile.
+                let Some((bytes, w, h, stride, alpha)) = page.filter(|_| big.parent().is_some()) else { return };
+                let pixbuf = gdk::gdk_pixbuf::Pixbuf::from_bytes(&glib::Bytes::from_owned(bytes), gdk::gdk_pixbuf::Colorspace::Rgb, alpha, 8, w, h, stride);
+                let picture = gtk::Picture::for_paintable(&gdk::Texture::for_pixbuf(&pixbuf));
+                picture.set_size_request(-1, 260);
+                pane.insert_child_after(&picture, Some(&big));
+                pane.remove(&big);
+            });
+        } else if !e.ctype.starts_with("image/") && quicklook::looks_like_text(&e.path) {
+            let start: Vec<String> = quicklook::text_of(&e.path, 1200).lines().take(12).map(|l| l.chars().take(60).collect()).collect();
+            if !start.is_empty() {
+                let snippet = label(&start.join("\n"));
+                snippet.add_css_class("fin-snippet");
+                snippet.set_ellipsize(gtk::pango::EllipsizeMode::End);
+                snippet.set_max_width_chars(30);
+                self.preview.append(&snippet);
             }
         }
     }
