@@ -123,9 +123,48 @@ internal sealed unsafe class Volume : IRecords, IDisposable
         var e = new MftEntry();
         e.Clear(record);
         MftRecord.Read(raw, e);
+        if (e.More.Count == 0 && !e.MoreIsFar) return e;
+        // It goes on in other records, which can't be relied on to be told one by one: Windows puts it together. (Not for folders: they have one name.)
+        if (!e.Folder && Whole(_drive, record | (ulong)e.Sequence << 48, e)) return e;
         if (e.MoreIsFar) try { FarParts(raw, e); } catch (IOException) { }
         foreach (uint more in e.More) if (Raw(more) is { } r && MftRecord.BaseOf(r) == record) MftRecord.Read(r, e);
         return e;
+    }
+
+    /// <summary>Asks Windows for all names and the size of a file. False when it can't be opened; then nothing has changed.</summary>
+    /// <param name="hint">Anything open on the drive.</param>
+    internal static bool Whole(SafeFileHandle hint, ulong id, MftEntry e)
+    {
+        var which = stackalloc ulong[3] { 24, id, 0 };
+        using var h = OpenFileById(hint, which, 0x80 /* only what is said about it */, 7, 0, 0x02000000 | 0x00200000);
+        var size = stackalloc long[3];   // allocated, size, then the number of links and two marks
+        if (h.IsInvalid || !GetFileInformationByHandleEx(h, 1 /* FileStandardInfo */, size, 24)) return false;
+        for (int room = 16 << 10; room <= 4 << 20; room *= 4)
+        {
+            var buffer = new byte[room];
+            var status = stackalloc nint[2];
+            int result;
+            fixed (byte* p = buffer) result = NtQueryInformationFile(h, status, p, (uint)room, 46 /* FileHardLinkInformation */);
+            if (result is unchecked((int)0x80000005) or unchecked((int)0xC0000023) or unchecked((int)0xC0000004)) continue;   // more room
+            if (result != 0) return false;
+            var names = new List<(uint Parent, string Name)>();
+            int count = BinaryPrimitives.ReadInt32LittleEndian(buffer.AsSpan(4));
+            for (int at = 8; count > 0 && at + 20 <= room; count--)
+            {
+                int letters = BinaryPrimitives.ReadInt32LittleEndian(buffer.AsSpan(at + 16));
+                if (letters < 0 || letters > (room - at - 20) / 2) return false;
+                names.Add((BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(at + 8)), new string(MemoryMarshal.Cast<byte, char>(buffer.AsSpan(at + 20, letters * 2)))));
+                int step = BinaryPrimitives.ReadInt32LittleEndian(buffer.AsSpan(at));
+                if (step <= 0) break;
+                at += step;
+            }
+            if (names.Count == 0) return false;
+            e.Names.Clear();
+            e.Names.AddRange(names);
+            (e.Size, e.Allocated, e.HasSize, e.Sparse) = (size[1], size[0], true, (e.Attributes & 0x200) != 0);
+            return true;
+        }
+        return false;
     }
 
     /// <summary>As Windows has it now, with what is not on the disk yet. Null when it is not in use.</summary>
@@ -211,13 +250,16 @@ internal sealed unsafe class Volume : IRecords, IDisposable
     /// What happened since. When nothing has, Windows lets this wait until something does: there is no asking again and again. Null: too much was missed, and
     /// the table has to be read again.
     /// </summary>
-    public List<Change> Changes(ulong journal, ref long next, byte[] buffer)
+    /// <param name="more">There was so much that some of it is still waiting.</param>
+    public List<Change> Changes(ulong journal, ref long next, byte[] buffer, out bool more)
     {
+        more = false;
         int n;
         try { n = Control(_drive, ReadJournal, Question(journal, next, wait: true), buffer); }
         catch (Win32Exception ex) when (ex.NativeErrorCode is NotActive or Deleted or DeleteInProgress or 87) { return null; }
         if (n < 8) return null;
         next = BinaryPrimitives.ReadInt64LittleEndian(buffer);
+        more = n > buffer.Length / 2;
         var changes = new List<Change>();
         for (int at = 8; at + 60 <= n;)
         {
@@ -261,6 +303,8 @@ internal sealed unsafe class Volume : IRecords, IDisposable
 
     public void Dispose() => _drive.Dispose();
 
+    [DllImport("ntdll.dll")]
+    private static extern int NtQueryInformationFile(SafeFileHandle h, nint* status, void* into, uint size, int what);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern SafeFileHandle CreateFileW(string name, uint access, uint share, nint security, uint how, uint flags, nint like);
     [DllImport("kernel32.dll", SetLastError = true)]

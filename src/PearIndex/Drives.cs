@@ -38,10 +38,10 @@ internal sealed class FollowedDrive
                 _index = new DriveIndex(Root, volume.ReadTable(_stop), volume);
                 GC.Collect(2, GCCollectionMode.Aggressive, true, true);   // what was only needed for putting it in order
                 _changed();
-                while (!_index.Worn && volume.Changes(journal, ref next, buffer) is { } changes)
+                while (!_index.Worn && volume.Changes(journal, ref next, buffer, out bool more) is { } changes)
                 {
                     _index.Apply(changes);
-                    if (_stop.WaitHandle.WaitOne(Gather)) return;
+                    if (_stop.WaitHandle.WaitOne(more ? TimeSpan.Zero : Gather)) return;
                 }
             }
             catch (OperationCanceledException) { return; }
