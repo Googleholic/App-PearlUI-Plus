@@ -101,7 +101,7 @@ internal sealed partial class FinderWindow
         List<FinderItem> list;
         try
         {
-            list = await ReadPlace(path, hidden, _watch, () => id == Volatile.Read(ref _loadId), (part, wait) =>
+            list = await ReadPlace(path, hidden, elsewhere, _watch, () => id == Volatile.Read(ref _loadId), (part, wait) =>
             {
                 _waiting = wait;
                 // The files of the place before do not stay under the name of this one. Read again, the ones that are there stay until all are read.

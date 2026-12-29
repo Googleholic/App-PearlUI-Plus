@@ -30,7 +30,10 @@ internal static class FileSearch
     /// <summary>Places that are off, but inside one Windows is asked about.</summary>
     private static volatile string[] _without = Array.Empty<string>();
     private static List<Place> _places = new();
+    private static readonly HashSet<string> _off = new(StringComparer.OrdinalIgnoreCase);   // of which nothing is kept in a file
     private static string[] _leaveAlone = Array.Empty<string>();
+    private static readonly string Kept = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PearUI", "search");
+
     private static bool _started, _awake, _updating, _again;
 
     private static AppSettings S => SettingsStore.Current;
@@ -136,12 +139,15 @@ internal static class FileSearch
                 if (!Own.TryGetValue(path, out index) || all)
                 {
                     index?.Dispose();
-                    Own[path] = index = new FileIndex(path, alone);
+                    Own[path] = index = new FileIndex(path, alone, file: new IndexFile(Kept, path, alone));
                     index.Changed += () => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => Changed?.Invoke());
                     index.Refresh();
                 }
                 own.Add(index);
             }
+            // Switched off: the names that were kept of it go too.
+            if (!on && _off.Add(path)) _ = Task.Run(new IndexFile(Kept, path, alone).Drop);
+            else if (on) _off.Remove(path);
             places.Add(new Place(path, name, index, byWindows, On(path, far), far));
         }
         foreach (var gone in Own.Where(o => !own.Contains(o.Value)).ToList()) { gone.Value.Dispose(); Own.Remove(gone.Key); }

@@ -105,8 +105,8 @@ internal sealed partial class FinderWindow
         line.Children.Add(icon);
         line.Children.Add(text);
         var row = new Border { Child = line, CornerRadius = new CornerRadius(8), Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(6, 1, 6, 1), Background = Brushes.Transparent, Cursor = Cursors.Hand, Tag = "nodrag" };
-        row.MouseEnter += (_, _) => { if (!IsCurrent(path)) row.Background = InkBrush(0.07); };
-        row.MouseLeave += (_, _) => { if (!IsCurrent(path)) row.Background = Brushes.Transparent; };
+        row.MouseEnter += (_, _) => { if (!IsCurrent(path)) { row.Background = InkBrush(0.07); if (click == null) RestOn(path); } };
+        row.MouseLeave += (_, _) => { if (!IsCurrent(path)) row.Background = Brushes.Transparent; RestOn(null); };
         row.MouseLeftButtonUp += (_, _) => { if (click != null) click(); else NavigateTo(path); };
         if (path == TrashPath)
         {

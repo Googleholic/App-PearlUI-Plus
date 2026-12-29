@@ -149,7 +149,7 @@ internal sealed partial class FinderWindow
         List<FinderItem> list = null;
         try
         {
-            list = await ReadPlace(path, hidden, c.Watch, () => id == Volatile.Read(ref c.LoadId), (_, wait) =>
+            list = await ReadPlace(path, hidden, !c.Loaded, c.Watch, () => id == Volatile.Read(ref c.LoadId), (_, wait) =>
             {
                 if (_cols.Count > 0 && _cols[^1] == c) { _waiting = wait; UpdateCount(); }
             });
@@ -366,6 +366,7 @@ internal sealed partial class FinderWindow
         };
         list.PreviewMouseLeftButtonDown += (_, e) => _dragStart = e.GetPosition(null);
         list.PreviewMouseMove += OnListMouseMove;
+        ReadAheadIn(list);
         list.MouseLeftButtonUp += (_, e) =>
         {
             // A click on the folder that is already open here closes what was opened from it.

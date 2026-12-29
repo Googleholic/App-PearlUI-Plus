@@ -15,6 +15,9 @@ internal static class FinderExtrasPanel
         var sizes = Switch(() => S.FinderFolderSizes, on => S.FinderFolderSizes = on);
         rows.Children.Add(Row(Loc.T("Show folder sizes"), Loc.T("In the list view, worked out in the background. Not on cloud and network drives."), sizes));
         rows.Children.Add(new Separator());
+        var ahead = Switch(() => S.FinderReadAhead, on => S.FinderReadAhead = on);
+        rows.Children.Add(Row(Loc.T("Open folders at once"), Loc.T("A folder is read while the pointer rests on it, so it is there when you open it. Not on cloud and network drives."), ahead));
+        rows.Children.Add(new Separator());
         var git = Switch(() => S.FinderGit, on => S.FinderGit = on);
         var gitRow = Row(Loc.T("Show Git status"), Loc.T("The branch and marks on changed files, for folders in a Git repository. It only reads."), git);
         rows.Children.Add(gitRow);
@@ -37,7 +40,7 @@ internal static class FinderExtrasPanel
             ((TextBlock)((StackPanel)gitRow.Children[0]).Children[1]).Text = Loc.T("Git isn't installed.");
         }
 
-        void Changed() => panel.Dispatcher.BeginInvoke(() => (sizes.IsChecked, git.IsChecked, tidy.IsChecked) = (S.FinderFolderSizes, S.FinderGit, S.FinderTidySuggest));
+        void Changed() => panel.Dispatcher.BeginInvoke(() => (sizes.IsChecked, ahead.IsChecked, git.IsChecked, tidy.IsChecked) = (S.FinderFolderSizes, S.FinderReadAhead, S.FinderGit, S.FinderTidySuggest));
         panel.Loaded += (_, _) => SettingsStore.Changed += Changed;
         panel.Unloaded += (_, _) => SettingsStore.Changed -= Changed;
         return panel;

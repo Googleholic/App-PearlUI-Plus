@@ -33,6 +33,8 @@ public partial class AppSettings
 {
     /// <summary>Finder: the size of folders in the list view, worked out in the background.</summary>
     public bool FinderFolderSizes { get; set; }
+    /// <summary>Read a folder while the pointer rests on it, see <see cref="ReadAhead{T}"/>.</summary>
+    public bool FinderReadAhead { get; set; } = true;
 
     /// <summary>Finder: the branch and the changed files of a Git repository. Only when git is installed.</summary>
     public bool FinderGit { get; set; } = true;

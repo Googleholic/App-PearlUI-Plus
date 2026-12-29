@@ -8,7 +8,7 @@ namespace PearUI.Launcher;
 /// folder kept as runs of entries, so that no entry has to say where it is. Going through half a million names takes some milliseconds.
 /// Safe to search while it is being filled or changed. Plain C# so the tests can link it.
 /// </summary>
-internal sealed class FileIndexStore
+internal sealed partial class FileIndexStore
 {
     [Flags]
     private enum Is : byte { Folder = 1, Closed = 2, Gone = 4, Unseen = 8 }

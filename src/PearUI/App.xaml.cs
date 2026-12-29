@@ -220,6 +220,7 @@ public partial class App : Application
         {
             settle.Stop();
             try { System.Diagnostics.Process.GetCurrentProcess().PriorityClass = System.Diagnostics.ProcessPriorityClass.Normal; } catch (Exception quiet) { ErrorLog.Note(quiet); }
+            Guard("finder", Finder.FinderWindow.Warm);
         };
         settle.Start();
 

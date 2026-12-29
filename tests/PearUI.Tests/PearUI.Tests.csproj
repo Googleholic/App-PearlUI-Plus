@@ -149,9 +149,12 @@
     <Compile Include="..\..\src\PearUI\Launcher\FileNoise.cs" Link="Linked\FileNoise.cs" />
     <Compile Include="..\..\src\PearUI\Launcher\FileRank.cs" Link="Linked\FileRank.cs" />
     <Compile Include="..\..\src\PearUI\Launcher\FileIndexStore.cs" Link="Linked\FileIndexStore.cs" />
+    <Compile Include="..\..\src\PearUI\Launcher\FileIndexStore.File.cs" Link="Linked\FileIndexStore.File.cs" />
+    <Compile Include="..\..\src\PearUI\Launcher\IndexFile.cs" Link="Linked\IndexFile.cs" />
     <Compile Include="..\..\src\PearUI\Launcher\FileIndex.cs" Link="Linked\FileIndex.cs" />
     <Compile Include="..\..\src\PearUI\Actions\ClaudeLinks.cs" Link="Linked\ClaudeLinks.cs" />
     <Compile Include="..\..\src\PearUI\Finder\Disk.cs" Link="Linked\Disk.cs" />
+    <Compile Include="..\..\src\PearUI\Finder\ReadAhead.cs" Link="Linked\ReadAhead.cs" />
     <Compile Include="..\..\src\PearUI\Finder\FolderWatch.cs" Link="Linked\FolderWatch.cs" />
   </ItemGroup>
 

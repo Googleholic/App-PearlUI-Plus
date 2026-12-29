@@ -91,6 +91,7 @@ internal sealed partial class FinderWindow
 
         _list.PreviewMouseLeftButtonDown += (_, e) => _dragStart = e.GetPosition(null);
         _list.PreviewMouseMove += OnListMouseMove;
+        ReadAheadIn(_list);
         _list.MouseDoubleClick += (_, e) =>
         {
             if (ItemFrom(e.OriginalSource) is FinderItem it) { OpenItem(it); e.Handled = true; }
@@ -126,7 +127,7 @@ internal sealed partial class FinderWindow
     {
         _icons = icons;
         _list.FlowDirection = _rightToLeft && icons ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-        _list.ItemTemplate = icons ? IconTemplate() : RowTemplate();
+        _list.ItemTemplate = (icons ? Icons : Rows).Value;
         _list.ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(icons ? typeof(TilePanel) : typeof(VirtualizingStackPanel)));
         _header.Visibility = icons ? Visibility.Collapsed : Visibility.Visible;
         PaintViewButtons();

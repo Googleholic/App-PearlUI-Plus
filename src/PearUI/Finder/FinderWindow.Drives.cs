@@ -127,7 +127,7 @@ internal sealed partial class FinderWindow
 
     // ---------------------------------------------------------------- reading a place
     /// <summary>What is in a place, drive by drive. Null when the folder is not there.</summary>
-    private static List<(string Path, Func<List<FinderItem>> Read)> PartsOf(string path, bool hidden, FolderWatch watch, Func<bool> wanted)
+    private static List<(string Path, Func<List<FinderItem>> Read)> PartsOf(string path, bool hidden, bool first, FolderWatch watch, Func<bool> wanted)
     {
         if (path == TrashPath)
             return System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value is { } sid
@@ -141,21 +141,22 @@ internal sealed partial class FinderWindow
             {
                 if (!Directory.Exists(path)) return null;
                 watch?.Reading();
-                return ReadFolder(path, hidden, wanted);
+                return (first ? Ahead.Take(path, hidden) : null) ?? ReadFolder(path, hidden, wanted);
             }),
         };
     }
 
     /// <summary>Reads a place in the background. When that takes a while, <paramref name="soFar"/> gets what there is and what to say.</summary>
+    /// <param name="first">The place is only now gone to, so what was read ahead will do. Read again because something changed, it will not.</param>
     /// <param name="wanted">Called on any thread: false once the window shows something else.</param>
-    private static async Task<List<FinderItem>> ReadPlace(string path, bool hidden, FolderWatch watch, Func<bool> wanted, Action<List<FinderItem>, string> soFar)
+    private static async Task<List<FinderItem>> ReadPlace(string path, bool hidden, bool first, FolderWatch watch, Func<bool> wanted, Action<List<FinderItem>, string> soFar)
     {
         if (path == ThisPc)
         {
             await Disk.Within(Drives.Refresh(), DriveGrace);   // the drives that take longer have their cards filled in by OnAnswers
             return Drives.Items();
         }
-        var parts = PartsOf(path, hidden, watch, wanted);
+        var parts = PartsOf(path, hidden, first, watch, wanted);
         var reads = parts.Select(p => Disk.Ask(p.Path, p.Read, wanted)).ToList();
         var all = Task.WhenAll(reads);
         if (!await Disk.Within(all, Grace))

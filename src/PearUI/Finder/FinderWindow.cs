@@ -267,6 +267,7 @@ internal sealed partial class FinderWindow : Window
     // ---------------------------------------------------------------- the window
     private FinderWindow(string path)
     {
+        ReadFirst(string.IsNullOrEmpty(path) ? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) : path);
         Title = "Finder";
         Width = 980;
         Height = 620;
@@ -366,6 +367,7 @@ internal sealed partial class FinderWindow : Window
             _loadId++; _visit++;   // nothing that is still being read is wanted any more
             SettingsStore.Changed -= OnLookChanged;
             _reloadTimer.Stop();
+            _rest?.Stop();
             StopWatching();
             StopSizes();
             CloseColumns(0);
