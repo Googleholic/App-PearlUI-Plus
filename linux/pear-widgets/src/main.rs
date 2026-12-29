@@ -1052,6 +1052,7 @@ impl Host {
 }
 
 fn main() -> glib::ExitCode {
+    pear_ui::quiet_gpu();
     let Some(_lock) = pear_core::single_instance("widgets") else { return glib::ExitCode::SUCCESS };
     let app = gtk::Application::builder().application_id("org.pearui.widgets").flags(gio::ApplicationFlags::NON_UNIQUE).build();
     app.connect_startup(|_| pear_ui::install_css(CSS));

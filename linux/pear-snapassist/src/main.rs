@@ -266,6 +266,7 @@ fn column_has_card(flow: &gtk::FlowBox, x: f64, y: f64) -> bool {
 }
 
 fn main() -> glib::ExitCode {
+    pear_ui::quiet_gpu();
     let Some(_lock) = pear_core::single_instance("snapassist") else {
         // One is already open: it notices the new request by itself.
         return glib::ExitCode::SUCCESS;

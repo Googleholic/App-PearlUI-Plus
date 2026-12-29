@@ -740,6 +740,20 @@ pub fn show_popup(
     valign: gtk::Align,
     margin: (i32, i32, i32, i32), // top, right, bottom, left
 ) -> gtk::ApplicationWindow {
+    let window = popup_window(app, namespace, content, halign, valign, margin);
+    window.present();
+    window
+}
+
+/// [`show_popup`] without showing it yet, for a program that keeps its panel ready.
+pub fn popup_window(
+    app: &gtk::Application,
+    namespace: &str,
+    content: &impl IsA<gtk::Widget>,
+    halign: gtk::Align,
+    valign: gtk::Align,
+    margin: (i32, i32, i32, i32), // top, right, bottom, left
+) -> gtk::ApplicationWindow {
     // Only one panel is open at a time: opening another closes the previous one.
     if let Some(previous) = OPEN_POPUP.with(|p| p.borrow_mut().take()) {
         previous.close();
@@ -790,7 +804,6 @@ pub fn show_popup(
     }
     root.add_controller(click);
     window.set_child(Some(&root));
-    window.present();
     window
 }
 
@@ -1340,4 +1353,151 @@ pub fn accent_swatches() -> gtk::Box {
         row.append(&button);
     }
     row
+}
+
+// ---- programs that stay running ----------------------------------------------------------------
+// All Apps and Search take most of a second to start, nearly all of it GTK and the graphics driver. So they start once, keep
+// their window built and hidden, and only show it when asked.
+
+thread_local! {
+    static TOGGLE: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
+}
+
+/// Catches the signal another run sends. Call first thing in `main`: until then the signal would end the program.
+pub fn listen_for_toggle() {
+    const SIGUSR1: i32 = 10;
+    glib::unix_signal_add_local(SIGUSR1, || {
+        if let Some(toggle) = TOGGLE.with(|t| t.borrow().clone()) {
+            toggle();
+        }
+        glib::ControlFlow::Continue
+    });
+}
+
+/// Keeps `window` for the life of the program: closing only hides it (after `reset`), and the signal shows or hides it. It is
+/// shown now unless the program was started with `--daemon`. When the apps, the settings, the screen or the program itself
+/// change, it starts itself afresh while hidden.
+pub fn stay_resident(app: &gtk::Application, window: &gtk::ApplicationWindow, focus: &impl IsA<gtk::Widget>, reset: impl Fn() + 'static) {
+    std::mem::forget(app.hold());
+    let stale = Rc::new(Cell::new(false));
+
+    let changed: Rc<dyn Fn()> = {
+        let (stale, window) = (stale.clone(), window.downgrade());
+        Rc::new(move || {
+            if stale.replace(true) {
+                return;
+            }
+            // A moment for the change to finish (a package installs many files).
+            let window = window.clone();
+            glib::timeout_add_local_once(std::time::Duration::from_secs(1), move || {
+                if window.upgrade().is_some_and(|w| !w.is_visible()) {
+                    restart_hidden();
+                }
+            });
+        })
+    };
+    let on_change = changed.clone();
+    let apps = gio::AppInfoMonitor::get();
+    apps.connect_changed(move |_| on_change());
+    std::mem::forget(apps);
+    let first = Cell::new(true);
+    let on_change = changed.clone();
+    watch_config(move |_| {
+        if !first.replace(false) {
+            on_change();
+        }
+    });
+    if let Some(display) = gdk::Display::default() {
+        let on_change = changed.clone();
+        display.monitors().connect_items_changed(move |_, _, _, _| on_change());
+    }
+
+    let on_close = stale.clone();
+    window.connect_close_request(move |w| {
+        w.set_visible(false);
+        reset();
+        if on_close.get() || std::fs::read_link("/proc/self/exe").is_ok_and(|p| p.to_string_lossy().ends_with(" (deleted)")) {
+            restart_hidden();
+        }
+        glib::Propagation::Stop
+    });
+
+    let focus = focus.clone().upcast::<gtk::Widget>();
+    let show: Rc<dyn Fn()> = {
+        let (window, focus) = (window.clone(), focus.clone());
+        Rc::new(move || {
+            window.present();
+            focus.grab_focus();
+        })
+    };
+    let toggle = {
+        let (window, show) = (window.clone(), show.clone());
+        move || if window.is_visible() { window.close() } else { show() }
+    };
+    TOGGLE.with(|t| *t.borrow_mut() = Some(Rc::new(toggle)));
+
+    if std::env::args().any(|a| a == "--daemon") {
+        // Loads the graphics driver now, not at the first press.
+        gtk::prelude::WidgetExt::realize(window);
+    } else {
+        show();
+    }
+}
+
+/// Replaces this process with a new hidden copy of the same program.
+fn restart_hidden() {
+    use std::os::unix::process::CommandExt;
+    let Some(program) = std::env::args_os().next() else { return };
+    let error = std::process::Command::new(program).arg("--daemon").exec();
+    eprintln!("pear: could not restart: {error}");
+}
+
+// ---- two graphics chips ------------------------------------------------------------------------
+
+const EGL_VENDORS: &str = "__EGL_VENDOR_LIBRARY_FILENAMES";
+/// Set beside it, to tell PearUI's own setting from one the person made.
+const OURS: &str = "PEAR_QUIET_GPU";
+
+/// On a laptop with NVIDIA's driver beside the chip that drives the screen, GTK loads both and wakes the NVIDIA one, which adds
+/// about a second to every program's start. PearUI's own programs only need Mesa. Call first thing in `main`, before GTK.
+pub fn quiet_gpu() {
+    const MESA: &str = "/usr/share/glvnd/egl_vendor.d/50_mesa.json";
+    let other_chip_drives_the_screen = || {
+        let read = |p: std::path::PathBuf| std::fs::read_to_string(p).unwrap_or_default();
+        std::fs::read_dir("/sys/class/drm").into_iter().flatten().flatten().any(|card| {
+            let device = card.path().join("device");
+            read(device.join("boot_vga")).trim() == "1" && read(device.join("vendor")).trim() != "0x10de"
+        })
+    };
+    let exists = |p: &str| std::path::Path::new(p).exists();
+    // Started by another PearUI program before it had put the setting back: it is still ours to remove.
+    let inherited = std::env::var_os(OURS).is_some();
+    if !inherited {
+        if std::env::var_os(EGL_VENDORS).is_some() || !exists("/proc/driver/nvidia/version") || !exists(MESA) || !other_chip_drives_the_screen() {
+            return;
+        }
+        // SAFETY: the first thing `main` does, so there is no other thread yet.
+        unsafe {
+            std::env::set_var(EGL_VENDORS, MESA);
+            std::env::set_var(OURS, "1");
+        }
+    }
+    QUIETED.with(|q| q.set(true));
+    // The driver is loaded with the first window. After that the setting must go, so that apps started from here still get NVIDIA.
+    glib::timeout_add_local_once(std::time::Duration::from_secs(3), quiet_gpu_done);
+}
+
+thread_local! {
+    static QUIETED: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Puts the setting [`quiet_gpu`] made back, for a program about to start another one.
+pub fn quiet_gpu_done() {
+    if QUIETED.with(|q| q.replace(false)) {
+        // SAFETY: on the main thread; GTK's own threads do not change the environment.
+        unsafe {
+            std::env::remove_var(EGL_VENDORS);
+            std::env::remove_var(OURS);
+        }
+    }
 }

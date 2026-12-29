@@ -1426,6 +1426,7 @@ fn set_input_region(window: &gtk::ApplicationWindow, width: f64, items: &[Item],
 }
 
 fn main() -> glib::ExitCode {
+    pear_ui::quiet_gpu();
     let Some(_lock) = pear_core::single_instance("dock") else {
         eprintln!("pear-dock is already running");
         return glib::ExitCode::SUCCESS;

@@ -181,6 +181,7 @@ fn draw_card(cr: &cairo::Context, w: f64, h: f64, thumb: &Option<cairo::ImageSur
 }
 
 fn main() -> glib::ExitCode {
+    pear_ui::quiet_gpu();
     let Some(_lock) = pear_core::single_instance("stage") else {
         eprintln!("pear-stage is already running");
         return glib::ExitCode::SUCCESS;

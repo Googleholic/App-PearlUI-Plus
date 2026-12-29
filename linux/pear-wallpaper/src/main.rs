@@ -127,6 +127,7 @@ fn build(app: &gtk::Application) {
 }
 
 fn main() -> glib::ExitCode {
+    pear_ui::quiet_gpu();
     let Some(_lock) = pear_core::single_instance("wallpaper") else {
         eprintln!("pear-wallpaper is already running");
         return glib::ExitCode::SUCCESS;

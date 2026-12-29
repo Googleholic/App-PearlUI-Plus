@@ -94,11 +94,20 @@ fn metrics() -> Metrics {
     Metrics { icon, cell_w, cell_h, cols, rows }
 }
 
-fn launch(app: &gtk::Application, info: &gio::AppInfo) {
+/// Starts the app and puts All Apps away (`from` is any widget in its window).
+fn launch(from: &impl IsA<gtk::Widget>, info: &gio::AppInfo) {
+    // Apps must not inherit what was set for this program's own start.
+    pear_ui::quiet_gpu_done();
     if let Err(e) = info.launch(&[], None::<&gio::AppLaunchContext>) {
         eprintln!("pear-launcher: could not launch {}: {e}", info.name());
     }
-    app.quit();
+    close_window(from);
+}
+
+fn close_window(from: &impl IsA<gtk::Widget>) {
+    if let Some(window) = from.root().and_then(|r| r.downcast::<gtk::Window>().ok()) {
+        window.close();
+    }
 }
 
 struct Pager {
@@ -202,8 +211,8 @@ impl Ctx {
         button.set_focusable(false);
         button.set_size_request(m.cell_w, m.cell_h);
         button.set_child(Some(&column));
-        let (info, app) = (entry.info.clone(), self.app.clone());
-        button.connect_clicked(move |_| launch(&app, &info));
+        let info = entry.info.clone();
+        button.connect_clicked(move |b| launch(b, &info));
         // Right-click: choose this app's icon.
         let secondary = gtk::GestureClick::new();
         secondary.set_button(3);
@@ -603,10 +612,10 @@ fn build(app: &gtk::Application) {
     }
     {
         let ctx = ctx.clone();
-        entry.connect_activate(move |_| {
+        entry.connect_activate(move |e| {
             let q = ctx.query.borrow();
             if let Some(first) = ctx.apps.iter().find(|a| q.is_empty() || a.haystack.contains(q.as_str())) {
-                launch(&ctx.app, &first.info);
+                launch(e, &first.info);
             }
         });
     }
@@ -655,7 +664,7 @@ fn build(app: &gtk::Application) {
     // A click on empty space (anything that is not an app, a dot or the search field) closes it.
     let click = gtk::GestureClick::new();
     {
-        let (app, root_widget) = (app.clone(), root.clone().upcast::<gtk::Widget>());
+        let root_widget = root.clone().upcast::<gtk::Widget>();
         click.connect_pressed(move |_, _, x, y| {
             let mut w = root_widget.pick(x, y, gtk::PickFlags::DEFAULT);
             while let Some(widget) = w {
@@ -664,7 +673,7 @@ fn build(app: &gtk::Application) {
                 }
                 w = widget.parent();
             }
-            app.quit();
+            close_window(&root_widget);
         });
     }
     root.add_controller(click);
@@ -675,17 +684,26 @@ fn build(app: &gtk::Application) {
     glass.add_overlay(&overlay);
     glass.set_measure_overlay(&overlay, true);
     window.set_child(Some(&glass));
-    window.present();
-    entry.grab_focus();
+    // Next time it opens empty, on the first page, with no folder open.
+    let (ctx, search) = (ctx.clone(), entry.clone());
+    pear_ui::stay_resident(app, &window, &entry, move || {
+        ctx.close_folder_quiet();
+        if search.text().is_empty() {
+            ctx.fill();
+        } else {
+            search.set_text("");
+        }
+    });
 }
 
 fn main() -> glib::ExitCode {
-    // Running it again while it is open closes it, so one click or shortcut toggles All Apps.
-    let Some(_toggle) = pear_core::toggle_instance("launcher") else { return glib::ExitCode::SUCCESS };
+    pear_ui::quiet_gpu();
+    pear_ui::listen_for_toggle();
+    // Running it again shows or hides the one already running, so one click or shortcut toggles All Apps.
+    let Some(_lock) = pear_core::resident_instance("launcher") else { return glib::ExitCode::SUCCESS };
     let app = gtk::Application::builder().application_id("org.pearui.launcher").flags(gio::ApplicationFlags::NON_UNIQUE).build();
     app.connect_startup(|_| {
         pear_ui::install_css(CSS);
-        pear_ui::watch_config(|_| {});
     });
     app.connect_activate(build);
     app.run_with_args::<&str>(&[])

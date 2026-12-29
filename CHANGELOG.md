@@ -13,6 +13,8 @@ All notable changes to PearUI are listed here. The format follows [Keep a Change
 - **Linux: programs can share graphics buffers with the compositor** (`linux-dmabuf`), so games and video can use the graphics chip.
 
 ### Changed
+- **Linux: All Apps and Search open at once.** They now start with the desktop and wait hidden (about 0.07 s to appear, from over 2 s on a laptop with NVIDIA's driver).
+- **Linux: windows open about a second sooner on laptops with NVIDIA graphics.** PearUI's own programs no longer load the NVIDIA libraries they do not use.
 - **Linux: a more Mac-like Dock.** Frosted glass, the same magnification as the Windows Dock, name bubbles with a pointer, one running dot per app, and a divider before apps that are open but not pinned.
 
 ### Fixed

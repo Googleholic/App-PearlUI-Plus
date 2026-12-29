@@ -35,6 +35,7 @@ fn run_dir() -> Option<PathBuf> {
 }
 
 fn main() -> glib::ExitCode {
+    pear_ui::quiet_gpu();
     let Some(_lock) = pear_core::single_instance("snap") else {
         eprintln!("pear-snap is already running");
         return glib::ExitCode::SUCCESS;

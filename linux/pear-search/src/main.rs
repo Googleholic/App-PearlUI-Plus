@@ -78,8 +78,12 @@ fn calculator_hits(query: &str) -> Vec<Hit> {
 }
 
 fn app_hits(query: &str) -> Vec<Hit> {
+    // Read once: the program starts itself again when apps are installed or removed.
+    thread_local! {
+        static APPS: std::cell::OnceCell<Vec<gio::AppInfo>> = const { std::cell::OnceCell::new() };
+    }
     let mut hits = Vec::new();
-    for info in pear_ui::user_apps().into_iter() {
+    for info in APPS.with(|apps| apps.get_or_init(pear_ui::user_apps).clone()) {
         let name = info.name().to_lowercase();
         let mut score = match_score(&name, query);
         if score == 0.0 {
@@ -101,6 +105,7 @@ fn app_hits(query: &str) -> Vec<Hit> {
             icon: Icon::App(icon),
             score,
             action: Rc::new(move || {
+                pear_ui::quiet_gpu_done();
                 if let Err(e) = launcher.launch(&[], None::<&gio::AppLaunchContext>) {
                     eprintln!("pear-search: could not launch {}: {e}", launcher.name());
                 }
@@ -284,7 +289,7 @@ fn build(app: &gtk::Application) {
     card.append(&field_row);
     card.append(&results);
 
-    let window = pear_ui::show_popup(app, "pear-search", &card, gtk::Align::Center, gtk::Align::Start, (110, 0, 0, 0));
+    let window = pear_ui::popup_window(app, "pear-search", &card, gtk::Align::Center, gtk::Align::Start, (110, 0, 0, 0));
     let hits: Rc<RefCell<Vec<Hit>>> = Rc::new(RefCell::new(Vec::new()));
     let generation = Rc::new(std::cell::Cell::new(0u64));
 
@@ -407,7 +412,8 @@ fn build(app: &gtk::Application) {
         });
     }
     entry.add_controller(keys);
-    entry.grab_focus();
+    let field = entry.clone();
+    pear_ui::stay_resident(app, &window, &entry, move || field.set_text(""));
 }
 
 /// A file hit built off the main thread (actions are made on it).
@@ -463,12 +469,13 @@ impl From<FileHit> for Hit {
 }
 
 fn main() -> glib::ExitCode {
-    // Running the shortcut again while search is open closes it.
-    let Some(_toggle) = pear_core::toggle_instance("search") else { return glib::ExitCode::SUCCESS };
+    pear_ui::quiet_gpu();
+    pear_ui::listen_for_toggle();
+    // Running the shortcut again shows or hides the one already running.
+    let Some(_lock) = pear_core::resident_instance("search") else { return glib::ExitCode::SUCCESS };
     let app = gtk::Application::builder().application_id("org.pearui.search").flags(gio::ApplicationFlags::NON_UNIQUE).build();
     app.connect_startup(|_| {
         pear_ui::install_css(CSS);
-        pear_ui::watch_config(|_| {});
     });
     app.connect_activate(build);
     app.run_with_args::<&str>(&[])

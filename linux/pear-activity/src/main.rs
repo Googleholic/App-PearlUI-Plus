@@ -930,6 +930,7 @@ fn install_desktop_entry() {
 }
 
 fn main() -> glib::ExitCode {
+    pear_ui::quiet_gpu();
     let Some(_lock) = pear_core::single_instance("activity") else {
         return glib::ExitCode::SUCCESS;
     };

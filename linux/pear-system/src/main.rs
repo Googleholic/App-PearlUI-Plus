@@ -134,6 +134,7 @@ pub fn card(children: &[gtk::Widget]) -> gtk::Box {
 }
 
 fn main() -> glib::ExitCode {
+    pear_ui::quiet_gpu();
     let mut args = std::env::args().skip(1);
     let command = args.next().unwrap_or_default();
     let option = args.next();

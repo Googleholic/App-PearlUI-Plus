@@ -469,6 +469,16 @@ pub fn single_instance(name: &str) -> Option<std::fs::File> {
 /// the lock and returns it; running again while it is open asks the first copy to quit and returns
 /// `None`, so the shortcut toggles.
 pub fn toggle_instance(name: &str) -> Option<std::fs::File> {
+    lock_or_signal(name, "-TERM")
+}
+
+/// Like [`toggle_instance`] for a program that stays running with its window hidden: running it again sends the first copy
+/// `SIGUSR1`, which shows or hides the window.
+pub fn resident_instance(name: &str) -> Option<std::fs::File> {
+    lock_or_signal(name, "-USR1")
+}
+
+fn lock_or_signal(name: &str, signal: &str) -> Option<std::fs::File> {
     use std::io::{Read, Seek, Write};
     let dir = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
     let path = dir.join(format!("pear-{name}.toggle"));
@@ -483,7 +493,7 @@ pub fn toggle_instance(name: &str) -> Option<std::fs::File> {
     let mut pid = String::new();
     let _ = file.read_to_string(&mut pid);
     if let Ok(pid) = pid.trim().parse::<u32>() {
-        let _ = std::process::Command::new("kill").arg(pid.to_string()).status();
+        let _ = std::process::Command::new("kill").arg(signal).arg(pid.to_string()).status();
     }
     None
 }

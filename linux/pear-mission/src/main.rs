@@ -359,6 +359,7 @@ fn build(app: &gtk::Application) {
 }
 
 fn main() -> glib::ExitCode {
+    pear_ui::quiet_gpu();
     // Running it again while it is open closes it, so the shortcut toggles Mission Control.
     let Some(_toggle) = pear_core::toggle_instance("mission") else { return glib::ExitCode::SUCCESS };
     let app = gtk::Application::builder().application_id("org.pearui.mission").flags(gio::ApplicationFlags::NON_UNIQUE).build();

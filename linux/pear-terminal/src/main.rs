@@ -521,6 +521,9 @@ fn build(app: &gtk::Application) {
     }
 
     RUNNER.with(|r| *r.borrow_mut() = Some(ui.clone()));
+    // The graphics driver loads with the window; after that the shell can start without the setting made for it.
+    gtk::prelude::WidgetExt::realize(&window);
+    pear_ui::quiet_gpu_done();
     ui.new_tab(None);
     window.present();
 }
@@ -567,6 +570,7 @@ fn take_requested_command() -> Option<String> {
 }
 
 fn main() -> glib::ExitCode {
+    pear_ui::quiet_gpu();
     if std::env::args().any(|a| a == "--info") {
         print_info();
         return glib::ExitCode::SUCCESS;

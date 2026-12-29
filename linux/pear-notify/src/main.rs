@@ -237,6 +237,7 @@ impl Service {
 }
 
 fn main() -> glib::ExitCode {
+    pear_ui::quiet_gpu();
     let Some(_lock) = pear_core::single_instance("notify") else {
         eprintln!("pear-notify is already running");
         return glib::ExitCode::SUCCESS;

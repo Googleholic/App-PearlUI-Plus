@@ -9,6 +9,7 @@ use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use pear_login::{CSS, Login, check_password, current_user};
 
 fn main() -> glib::ExitCode {
+    pear_ui::quiet_gpu();
     let Some(_lock) = pear_core::single_instance("lock") else {
         return glib::ExitCode::SUCCESS;
     };

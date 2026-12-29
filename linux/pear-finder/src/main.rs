@@ -2217,6 +2217,7 @@ fn tell_running(request: &str) {
 }
 
 fn main() -> glib::ExitCode {
+    pear_ui::quiet_gpu();
     let arg = std::env::args().nth(1).map(|a| {
         if a.starts_with("trash:") {
             return TRASH.to_string();

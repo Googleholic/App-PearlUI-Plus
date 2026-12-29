@@ -472,6 +472,7 @@ fn build(app: &gtk::Application) {
 }
 
 fn main() -> glib::ExitCode {
+    pear_ui::quiet_gpu();
     let toggle = std::env::args().any(|a| a == "--toggle");
     let Some(_lock) = pear_core::single_instance("shelf") else {
         // The running Shelf is told.

@@ -402,6 +402,7 @@ fn build(app: &gtk::Application) {
 }
 
 fn main() -> glib::ExitCode {
+    pear_ui::quiet_gpu();
     // The real bar runs once; `--open <panel>` (testing) starts an extra copy on purpose.
     let testing = std::env::args().any(|a| a == "--open");
     let _lock = if testing {
