@@ -8,7 +8,7 @@ namespace PearUI.Core;
 internal static class ForkVersion
 {
     /// <summary>PearlUI+ on GitHub: our own privacy policy, issues and how to contribute. <see cref="ProjectInfo.RepoUrl"/> is the original PearUI.</summary>
-    public const string RepoUrl = "https://github.com/Googleholic/PearlUI-Plus";
+    public const string RepoUrl = "https://github.com/Googleholic/App-PearlUI-Plus";
 
     /// <summary>The version in a release tag ("v1.6.9", "fork-v1.6.9.2"), always with four parts so two of them can be compared. Null when there is none.</summary>
     public static Version Parse(string tag)

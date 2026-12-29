@@ -2,7 +2,7 @@
 #   powershell -ExecutionPolicy Bypass -File fork\release.ps1 -Version 1.6.9.1
 # The version is the original release this is based on, and a count of our own after it.
 # Needs what fork\install.ps1 needs, and Inno Setup 6.
-param([Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+\.\d+$')][string]$Version, [string]$Repo = 'Googleholic/PearlUI-Plus')
+param([Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+\.\d+$')][string]$Version, [string]$Repo = 'Googleholic/App-PearlUI-Plus')
 
 $ErrorActionPreference = 'Stop'
 $root    = Split-Path -Parent $PSScriptRoot

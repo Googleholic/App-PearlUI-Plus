@@ -8,7 +8,7 @@
 
 The Mac's menu bar, Dock, instant search, All Apps, Control Center and Stage Manager. Linux's keyboard shortcuts, tiling and shell. All of it running on top of the Windows you already have. Free, open source, and fully reversible.
 
-[![Latest release](https://img.shields.io/github/v/release/Googleholic/PearlUI-Plus?style=flat-square&color=4c8a3c)](https://github.com/Googleholic/PearlUI-Plus/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Googleholic/App-PearlUI-Plus?style=flat-square&color=4c8a3c)](https://github.com/Googleholic/App-PearlUI-Plus/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4c8a3c?style=flat-square)](LICENSE)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-4c8a3c?style=flat-square)
 [![Based on PearUI](https://img.shields.io/badge/based%20on-PearUI-4c8a3c?style=flat-square)](https://github.com/guruswarupa/PearUI)
@@ -27,7 +27,7 @@ The Mac's menu bar, Dock, instant search, All Apps, Control Center and Stage Man
 
 PearlUI+ is built on [PearUI by Guru Swarupa](https://github.com/guruswarupa/PearUI), who made the original and deserves the credit. Every PearUI release is merged in, so everything PearUI does, PearlUI+ does too.
 
-Please report problems with PearlUI+ [here](https://github.com/Googleholic/PearlUI-Plus/issues), not to the original project. The Microsoft Store and `winget install PearUI` give you the original PearUI, not PearlUI+.
+Please report problems with PearlUI+ [here](https://github.com/Googleholic/App-PearlUI-Plus/issues), not to the original project. The Microsoft Store and `winget install PearUI` give you the original PearUI, not PearlUI+.
 
 ## What's added in PearlUI+
 
@@ -273,7 +273,7 @@ Shortcuts work in every app and stay quiet in full-screen games and videos. `Win
 
 ## Get started
 
-1. Download **`PearUI-Setup`** (the PearlUI+ installer) from the [latest release](https://github.com/Googleholic/PearlUI-Plus/releases/latest) and run it. No .NET and no administrator rights needed.
+1. Download **`PearUI-Setup`** (the PearlUI+ installer) from the [latest release](https://github.com/Googleholic/App-PearlUI-Plus/releases/latest) and run it. No .NET and no administrator rights needed.
 2. Pick what you'd like set up: start at sign-in, the Mac-style Terminal, Linux commands. The defaults are a good place to start.
 3. PearlUI+ opens a short tour. Press **`Alt` + `Space`** to search, or tap the **Windows key** to see all your apps.
 
@@ -315,7 +315,7 @@ Yes, on Windows 10 and 11. Some visual effects look best on Windows 11.
 Help is very welcome.
 
 - ⭐ **Star the repo** to help others find it, and give [PearUI](https://github.com/guruswarupa/PearUI) a star too.
-- 🐛 **Report a bug** or 💡 **suggest an idea** through [Issues](https://github.com/Googleholic/PearlUI-Plus/issues/new/choose).
+- 🐛 **Report a bug** or 💡 **suggest an idea** through [Issues](https://github.com/Googleholic/App-PearlUI-Plus/issues/new/choose).
 - 🛠 **Send a pull request.** Start with [CONTRIBUTING.md](CONTRIBUTING.md), which covers building, the project layout and how to submit changes. A fix that would help the original PearUI too is best sent to [PearUI](https://github.com/guruswarupa/PearUI), so both get it.
 
 Please read the [Code of Conduct](CODE_OF_CONDUCT.md) first, and see [SECURITY.md](SECURITY.md) if you've found a vulnerability.

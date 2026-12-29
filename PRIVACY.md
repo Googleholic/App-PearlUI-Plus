@@ -2,7 +2,7 @@
 
 **Last updated: 22 December 2026**
 
-PearlUI+ is a free, open-source desktop shell for Windows (a menu bar, Dock, search, All Apps, Control Center, Stage Manager, a terminal and keyboard shortcuts). It is Googleholic's version of PearUI, which is made by Guru Swarupa (<https://github.com/guruswarupa/PearUI>). The source code of PearlUI+ is public at <https://github.com/Googleholic/PearlUI-Plus>.
+PearlUI+ is a free, open-source desktop shell for Windows (a menu bar, Dock, search, All Apps, Control Center, Stage Manager, a terminal and keyboard shortcuts). It is Googleholic's version of PearUI, which is made by Guru Swarupa (<https://github.com/guruswarupa/PearUI>). The source code of PearlUI+ is public at <https://github.com/Googleholic/App-PearlUI-Plus>.
 
 **The short version:** PearlUI+ has no account, no advertising, and no analytics or telemetry. It does not collect your personal information and does not sell or share it. Everything it remembers stays on your PC. The only network requests it makes are the ones listed under [Network requests](#network-requests), and each is needed for a feature you can see.
 
@@ -94,4 +94,4 @@ If PearlUI+ ever starts collecting or sending anything new, this policy will be 
 
 ## Contact
 
-Questions or concerns about privacy: open an issue at <https://github.com/Googleholic/PearlUI-Plus/issues> (the source code can also be checked there).
+Questions or concerns about privacy: open an issue at <https://github.com/Googleholic/App-PearlUI-Plus/issues> (the source code can also be checked there).

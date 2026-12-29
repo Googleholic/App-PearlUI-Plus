@@ -103,7 +103,7 @@ while ($true) {
         text           = ""CPU $cpu%""
         tooltip        = 'Example from PearUI: CPU load, updated every 5 seconds'
         status         = $status
-        onClickCommand = 'https://github.com/Googleholic/PearlUI-Plus'
+        onClickCommand = 'https://github.com/Googleholic/App-PearlUI-Plus'
     }
     # Write to a temporary file first, so PearUI never reads a half-written one.
     $item | ConvertTo-Json | Set-Content -Path ""$file.tmp"" -Encoding UTF8

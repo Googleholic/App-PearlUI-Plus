@@ -34,7 +34,7 @@ We do not currently run automated accessibility checks in CI. Manual checks are 
 
 If PearlUI+ is hard or impossible to use for you, please tell us. You do not need to explain anything about yourself or your circumstances.
 
-- **Open an issue:** <https://github.com/Googleholic/PearlUI-Plus/issues/new/choose>. Mention "accessibility" in the title.
+- **Open an issue:** <https://github.com/Googleholic/App-PearlUI-Plus/issues/new/choose>. Mention "accessibility" in the title.
 - **Prefer not to use the form?** Contact the maintainer through the profile at <https://github.com/Googleholic>.
 
 Helpful details, if you can share them (none are required):

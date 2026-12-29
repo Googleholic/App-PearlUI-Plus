@@ -6,7 +6,7 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md). Co
 
 ## Ways to help
 
-- **Report a bug:** open an [issue](https://github.com/Googleholic/PearlUI-Plus/issues/new/choose) with your Windows version, what you did and what you expected. A screenshot helps a lot.
+- **Report a bug:** open an [issue](https://github.com/Googleholic/App-PearlUI-Plus/issues/new/choose) with your Windows version, what you did and what you expected. A screenshot helps a lot.
 - **Suggest a feature:** describe the problem you want solved, not just the solution.
 - **Pick up work:** issues labelled `good first issue` or `help wanted` are a good place to start. Comment on one so nobody doubles up.
 - **Improve the docs, screenshots or translations.** The translations are machine-written, so a native speaker's corrections help a lot (`src/PearUI/Core/Loc*.cs`).
@@ -18,7 +18,7 @@ For anything big (a new feature, a large refactor), please open an issue to talk
 You need Windows 10 or 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). For the window buttons and the liquid glass you also need the Visual Studio Build Tools with the "Desktop development with C++" workload: without the two `native` builds the app still compiles, but those are missing.
 
 ```powershell
-git clone https://github.com/Googleholic/PearlUI-Plus.git
+git clone https://github.com/Googleholic/App-PearlUI-Plus.git
 cd PearlUI-Plus
 git fetch --tags
 powershell -ExecutionPolicy Bypass -File native\PearHook\build.ps1
@@ -109,4 +109,4 @@ The funding links in Settings â†’ Support and the "More apps" list in Settings â
 
 ## Questions
 
-Open an [issue](https://github.com/Googleholic/PearlUI-Plus/issues). No question is too small.
+Open an [issue](https://github.com/Googleholic/App-PearlUI-Plus/issues). No question is too small.

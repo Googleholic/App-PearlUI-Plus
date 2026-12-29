@@ -8,7 +8,7 @@ Security fixes go into the latest release. Please update before reporting.
 
 Please **don't** open a public issue for a security problem.
 
-Report it privately with GitHub's [private vulnerability reporting](https://github.com/Googleholic/PearlUI-Plus/security/advisories/new) (Security tab → *Report a vulnerability*). Include:
+Report it privately with GitHub's [private vulnerability reporting](https://github.com/Googleholic/App-PearlUI-Plus/security/advisories/new) (Security tab → *Report a vulnerability*). Include:
 
 - what the problem is and what an attacker could do with it,
 - steps to reproduce it, and your Windows and PearlUI+ versions,

@@ -31,5 +31,5 @@ The version comes from the newest `v*` git tag. Always bump it for a new submiss
 
 - **Restricted capability.** `runFullTrust` needs a justification in the submission notes: PearUI is a desktop shell that manages other apps' windows, which a sandboxed app cannot do.
 - **Hook into other apps.** The window buttons load `PearHook64.dll` into other programs with `SetWindowsHookEx`. Describe this plainly in the certification notes. Test it from the installed package, not from the build folder: other apps must be able to load the DLL from the package folder.
-- **Listing.** Store images are in `docs\store`. The privacy policy URL is `https://github.com/Googleholic/PearlUI-Plus/blob/main/PRIVACY.md`.
+- **Listing.** Store images are in `docs\store`. The privacy policy URL is `https://github.com/Googleholic/App-PearlUI-Plus/blob/main/PRIVACY.md`.
 - **Try it first.** Sign a copy with a test certificate whose subject equals `-Publisher` (`-PfxPath`, `-PfxPassword`), trust it, and install. The Windows App Certification Kit (WACK) checks the package against Store policy before you submit.
