@@ -287,6 +287,14 @@ button.media-skip:hover {{ background: @pear_hover; opacity: 1.0; }}
 }}
 .pear-flow .cc-pill:hover {{ background: alpha(@pear_glass, 1.0); border-color: alpha(@pear_text, 0.3); }}
 
+/* The Control Center itself is compact, with the Windows one's sizes. */
+.cc-center .cc-card {{ border-radius: 18px; padding: 8px 10px; }}
+.cc-center .cc-card.cc-tile {{ border-radius: 16px; padding: 8px 1px; }}
+.cc-center .cc-title {{ font-size: 12px; }}
+.cc-center .cc-sub {{ font-size: 11px; }}
+.cc-center .cc-tile-title {{ font-size: 10.5px; }}
+.cc-center button.cc-transport {{ padding: 5px 6px; }}
+
 /* Control Center style cards */
 .cc-card {{ background: @pear_tile; border-radius: 20px; padding: 8px 12px; }}
 .cc-title {{ font-weight: 600; font-size: 13px; }}

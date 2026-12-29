@@ -3,7 +3,12 @@
 //! `brightnessctl`, `playerctl`) and `/sys`. When a tool or device is missing the panel says so
 //! instead of staying silent.
 
-use std::{process::Command, rc::Rc, time::Duration};
+use std::{
+    cell::Cell,
+    process::Command,
+    rc::Rc,
+    time::{Duration, Instant},
+};
 
 use gtk4::{self as gtk, glib, prelude::*};
 use pear_core::{Config, Theme};
@@ -133,13 +138,15 @@ fn toggle_row(glyph_char: char, title: &str, sub: &str, on: bool, dim: bool) -> 
     labels.append(&text(title, "cc-title"));
     let sub = text(sub, "cc-sub");
     labels.append(&sub);
-    let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    // A long network name is cut short, so that it cannot widen the panel.
+    sub.set_wrap(false);
+    sub.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    sub.set_max_width_chars(11);
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     row.append(&circle);
     row.append(&labels);
-    row.set_margin_top(3);
-    row.set_margin_bottom(3);
-    row.set_margin_start(2);
-    row.set_margin_end(8);
+    row.set_margin_top(2);
+    row.set_margin_bottom(2);
     let button = gtk::Button::new();
     button.add_css_class("cc-button");
     button.set_focusable(false);
@@ -158,17 +165,59 @@ fn set_on(circle: &gtk::Box, on: bool) {
     }
 }
 
+/// Where a slider's level comes from, for following changes made elsewhere (the keyboard's keys, another program).
+type Reader = fn() -> Option<f64>;
+
+/// Runs `apply` off the main thread, one value at a time, skipping to the newest. A drag gives a value for every step; a
+/// command for each, all running at once, can finish out of order and leave the wrong level.
+fn latest_only(apply: impl Fn(f64) + Send + 'static) -> impl Fn(f64) {
+    let (send, receive) = std::sync::mpsc::channel::<f64>();
+    std::thread::spawn(move || {
+        while let Ok(mut value) = receive.recv() {
+            while let Ok(newer) = receive.try_recv() {
+                value = newer;
+            }
+            apply(value);
+        }
+    });
+    move |value| {
+        let _ = send.send(value);
+    }
+}
+
 /// A pill slider (white thumb) with a glyph on the left, like the Windows Control Center's.
 /// It always moves under your finger. `value` is the current level, or `None` when this machine has
 /// no way to read it; the slider then starts in the middle and its tooltip says that changes have no effect.
-fn pill_slider(icon: char, value: Option<f64>, on_change: impl Fn(f64) + 'static) -> gtk::Overlay {
+/// With `read` it keeps showing the real level while the panel is open.
+fn pill_slider(icon: char, value: Option<f64>, read: Option<Reader>, on_change: impl Fn(f64) + Send + 'static) -> gtk::Overlay {
     let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 100.0, 1.0);
     scale.add_css_class("pear-scale");
     scale.set_draw_value(false);
     scale.set_hexpand(true);
     scale.set_width_request(150);
     scale.set_value(value.unwrap_or(50.0));
-    scale.connect_value_changed(move |s| on_change(s.value()));
+    let apply = latest_only(on_change);
+    let touched: Rc<Cell<Option<Instant>>> = Default::default();
+    let handler = {
+        let touched = touched.clone();
+        scale.connect_value_changed(move |s| {
+            touched.set(Some(Instant::now()));
+            apply(s.value());
+        })
+    };
+    if let Some(read) = read {
+        let weak = scale.downgrade();
+        // Not while the person is moving it, or their own change has not reached the device yet.
+        let busy = move || touched.get().is_some_and(|t| t.elapsed() < Duration::from_millis(800));
+        follow(&scale, read, move |level| {
+            let Some(scale) = weak.upgrade() else { return };
+            if !busy() && (scale.value() - level).abs() >= 0.5 {
+                scale.block_signal(&handler);
+                scale.set_value(level);
+                scale.unblock_signal(&handler);
+            }
+        });
+    }
     if value.is_none() {
         scale.set_tooltip_text(Some("No device found here, so this only moves the slider"));
     }
@@ -184,18 +233,56 @@ fn pill_slider(icon: char, value: Option<f64>, on_change: impl Fn(f64) + 'static
     overlay
 }
 
-/// The round speaker button beside the Sound slider: mutes and unmutes.
+/// Reads something every third of a second, off the main thread, for as long as `widget` is on the screen.
+fn follow<T: Send + 'static>(widget: &impl IsA<gtk::Widget>, read: fn() -> Option<T>, show: impl Fn(T) + 'static) {
+    let weak = widget.as_ref().downgrade();
+    glib::spawn_future_local(async move {
+        loop {
+            glib::timeout_future(Duration::from_millis(300)).await;
+            if !weak.upgrade().is_some_and(|w| w.is_mapped()) {
+                break;
+            }
+            if let Ok(Some(value)) = gtk::gio::spawn_blocking(read).await {
+                show(value);
+            }
+        }
+    });
+}
+
+/// The round speaker button beside the Sound slider: mutes and unmutes, and shows which it is.
 fn mute_button() -> gtk::Button {
     let mute = gtk::Button::new();
     mute.add_css_class("cc-round");
     mute.set_focusable(false);
-    mute.set_tooltip_text(Some("Mute"));
     mute.set_valign(gtk::Align::Center);
     mute.set_halign(gtk::Align::End);
     mute.set_size_request(30, 30);
     mute.set_hexpand(false);
-    mute.set_child(Some(&glyph(g::VOLUME, 15)));
-    mute.connect_clicked(|_| spawn("wpctl", &["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]));
+    let show = {
+        let weak = mute.downgrade();
+        Rc::new(move |muted: bool| {
+            let Some(mute) = weak.upgrade() else { return };
+            mute.set_tooltip_text(Some(if muted { "Unmute" } else { "Mute" }));
+            mute.set_child(Some(&glyph(if muted { g::MUTE } else { g::VOLUME }, 15)));
+        })
+    };
+    let muted = muted_now().unwrap_or(false);
+    show(muted);
+    let shown = Rc::new(Cell::new(muted));
+    {
+        let (show, shown) = (show.clone(), shown.clone());
+        follow(&mute, muted_now, move |muted| {
+            if shown.replace(muted) != muted {
+                show(muted);
+            }
+        });
+    }
+    mute.connect_clicked(move |_| {
+        spawn("wpctl", &["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]);
+        let muted = !shown.get();
+        shown.set(muted);
+        show(muted);
+    });
     mute
 }
 
@@ -322,8 +409,16 @@ fn volume_now() -> Option<f64> {
     Some((value * 100.0).round())
 }
 
+fn muted_now() -> Option<bool> {
+    run("wpctl", &["get-volume", "@DEFAULT_AUDIO_SINK@"]).map(|t| t.contains("[MUTED]"))
+}
+
 fn set_volume(percent: f64) {
-    spawn("wpctl", &["set-volume", "@DEFAULT_AUDIO_SINK@", &format!("{:.2}", percent / 100.0)]);
+    run("wpctl", &["set-volume", "@DEFAULT_AUDIO_SINK@", &format!("{:.2}", percent / 100.0)]);
+    // Moving the slider means you want to hear it.
+    if percent > 0.0 {
+        run("wpctl", &["set-mute", "@DEFAULT_AUDIO_SINK@", "0"]);
+    }
 }
 
 fn brightness_now() -> Option<f64> {
@@ -333,10 +428,16 @@ fn brightness_now() -> Option<f64> {
 }
 
 fn set_brightness(percent: f64) {
-    spawn("brightnessctl", &["set", &format!("{}%", percent.round() as u32)]);
+    // Never all the way off: on a laptop 0 % is a black screen with nothing to find the slider by.
+    run("brightnessctl", &["set", &format!("{}%", percent.round().max(1.0) as u32)]);
 }
 
 // ---- Control Center ----------------------------------------------------------------------------
+
+/// The Windows Control Center is a 300 px window with a 14 px margin.
+const CENTER_WIDTH: i32 = 272;
+const CARD_LEFT: i32 = 138;
+const CARD_RIGHT: i32 = CENTER_WIDTH - CARD_LEFT - 8;
 
 fn save_theme(theme: Theme) {
     let mut config = pear_core::Config::load();
@@ -348,20 +449,21 @@ fn save_theme(theme: Theme) {
 
 pub fn control_center(app: &gtk::Application, button: &gtk::Button) {
     // No outer panel: every card floats on its own, as in the Windows Control Center.
-    let content = vbox(10);
+    let content = vbox(8);
     content.add_css_class("pear-flow");
-    content.set_width_request(276);
+    content.add_css_class("cc-center");
+    content.set_width_request(CENTER_WIDTH);
 
     // Row 1: connectivity card (left) + Focus, Stage Manager, Screen Mirroring (right).
     let grid = gtk::Grid::new();
-    grid.set_column_spacing(10);
-    grid.set_row_spacing(10);
-    // Two fixed columns (138 + 10 + 128 = 276), so the panel keeps its width whatever the labels say.
+    grid.set_column_spacing(8);
+    grid.set_row_spacing(8);
+    // Two fixed columns (CARD_LEFT + 8 + CARD_RIGHT = CENTER_WIDTH), so the panel keeps its width whatever the labels say.
     grid.set_column_homogeneous(false);
 
     let connectivity = cc_card();
     connectivity.set_spacing(0);
-    connectivity.set_size_request(138, -1);
+    connectivity.set_size_request(CARD_LEFT, -1);
     connectivity.set_hexpand(false);
     let wifi = toggle_row(g::WIFI, "Wi-Fi", "", false, false);
     let bluetooth = toggle_row(g::BLUETOOTH, "Bluetooth", "", false, false);
@@ -370,6 +472,12 @@ pub fn control_center(app: &gtk::Application, button: &gtk::Button) {
     for t in [&wifi, &bluetooth, &theme_row] {
         connectivity.append(&t.button);
     }
+
+    // The three rows sit in the middle of their card.
+    wifi.button.set_vexpand(true);
+    wifi.button.set_valign(gtk::Align::End);
+    theme_row.button.set_vexpand(true);
+    theme_row.button.set_valign(gtk::Align::Start);
 
     let refresh_wifi = {
         let (circle, sub) = (wifi.circle.clone(), wifi.sub.clone());
@@ -431,7 +539,7 @@ pub fn control_center(app: &gtk::Application, button: &gtk::Button) {
     let focus_on = Config::load().focus_active();
     let focus_row = toggle_row(g::MOON, "Focus", if focus_on { "On" } else { "Off" }, focus_on, false);
     focus.append(&focus_row.button);
-    focus.set_size_request(128, -1);
+    focus.set_size_request(CARD_RIGHT, -1);
     focus.set_hexpand(false);
     {
         let (circle, sub) = (focus_row.circle.clone(), focus_row.sub.clone());
@@ -449,7 +557,7 @@ pub fn control_center(app: &gtk::Application, button: &gtk::Button) {
 
     let tiles = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     tiles.set_homogeneous(true);
-    tiles.set_size_request(128, -1);
+    tiles.set_size_request(CARD_RIGHT, -1);
     tiles.set_hexpand(false);
     for (icon, title) in [(g::STAGE, "Stage Manager"), (g::CAST, "Screen Mirroring")] {
         let card = cc_card();
@@ -495,13 +603,13 @@ pub fn control_center(app: &gtk::Application, button: &gtk::Button) {
     // Display and Sound.
     let display = cc_card();
     display.append(&text("Display", "cc-title"));
-    display.append(&pill_slider(g::BRIGHTNESS, brightness_now(), set_brightness));
+    display.append(&pill_slider(g::BRIGHTNESS, brightness_now(), Some(brightness_now), set_brightness));
     content.append(&display);
 
     let sound = cc_card();
     sound.append(&text("Sound", "cc-title"));
     let sound_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let sound_slider = pill_slider(g::VOLUME, volume_now(), set_volume);
+    let sound_slider = pill_slider(g::VOLUME, volume_now(), Some(volume_now), set_volume);
     sound_slider.set_hexpand(true);
     sound_row.append(&sound_slider);
     sound_row.append(&mute_button());
@@ -524,7 +632,7 @@ pub fn control_center(app: &gtk::Application, button: &gtk::Button) {
 /// "Not Playing", or title and artist, with transport buttons, via `playerctl` (MPRIS).
 fn media_card() -> gtk::Box {
     let card = cc_card();
-    let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
 
     let art = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     art.add_css_class("cc-art");
@@ -550,17 +658,20 @@ fn media_card() -> gtk::Box {
     labels.set_valign(gtk::Align::Center);
     let name = text(&title, "cc-title");
     name.set_ellipsize(gtk::pango::EllipsizeMode::End);
-    name.set_max_width_chars(14);
+    name.set_wrap(false);
+    name.set_max_width_chars(10);
     labels.append(&name);
     if let Some(artist) = artist {
         let sub = text(&artist, "cc-sub");
         sub.set_ellipsize(gtk::pango::EllipsizeMode::End);
-        sub.set_max_width_chars(16);
+        sub.set_wrap(false);
+        sub.set_max_width_chars(11);
         labels.append(&sub);
     }
     row.append(&labels);
 
     let middle = if playing { g::PAUSE } else { g::PLAY };
+    let transport = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     for (icon, size, cmd, tip) in
         [(g::PREVIOUS, 18, "previous", "Previous"), (middle, 21, "play-pause", "Play / Pause"), (g::NEXT, 18, "next", "Next")]
     {
@@ -570,8 +681,9 @@ fn media_card() -> gtk::Box {
         b.set_tooltip_text(Some(tip));
         b.set_child(Some(&glyph(icon, size)));
         b.connect_clicked(move |_| spawn("playerctl", &[cmd]));
-        row.append(&b);
+        transport.append(&b);
     }
+    row.append(&transport);
     card.append(&row);
     card
 }
@@ -634,7 +746,7 @@ pub fn volume(app: &gtk::Application, button: &gtk::Button) {
     row.set_margin_start(8);
     row.set_margin_end(8);
     row.set_margin_bottom(6);
-    let main = pill_slider(g::VOLUME, volume_now(), set_volume);
+    let main = pill_slider(g::VOLUME, volume_now(), Some(volume_now), set_volume);
     main.set_hexpand(true);
     row.append(&main);
     row.append(&mute_button());
@@ -659,8 +771,8 @@ pub fn volume(app: &gtk::Application, button: &gtk::Button) {
         column.set_hexpand(true);
         column.append(&text(&stream.name, "app-row-name"));
         let id = stream.id.clone();
-        column.append(&pill_slider(g::VOLUME, Some(stream.percent), move |v| {
-            spawn("pactl", &["set-sink-input-volume", &id, &format!("{}%", v.round() as u32)]);
+        column.append(&pill_slider(g::VOLUME, Some(stream.percent), None, move |v| {
+            run("pactl", &["set-sink-input-volume", &id, &format!("{}%", v.round() as u32)]);
         }));
         line.append(&column);
         content.append(&line);
@@ -672,7 +784,7 @@ pub fn brightness(app: &gtk::Application, button: &gtk::Button) {
     let content = vbox(4);
     content.set_width_request(300);
     content.append(&text("Display", "section-title"));
-    let slider = pill_slider(g::BRIGHTNESS, brightness_now(), set_brightness);
+    let slider = pill_slider(g::BRIGHTNESS, brightness_now(), Some(brightness_now), set_brightness);
     slider.set_margin_start(8);
     slider.set_margin_end(8);
     slider.set_margin_bottom(6);
