@@ -67,6 +67,7 @@ PearlUI+ changes are listed first. Below them is the changelog of the original P
 - **Activity Monitor's Quit only asks**; Force Quit never ends a part of Windows or PearlUI+.
 
 ### Fixed
+- The list of workspaces and desktops stays open when the … of a row opens its menu.
 - **Dragging a window over the snap zones is smooth**, also on a very wide display: the zones are drawn by the graphics card, follow the pointer with every picture, and are ready before the first drag.
 - **Window buttons sit in the middle of the title bar** in apps with a classic menu row under it, such as Lightroom and Notepad++. They were too low.
 - **No update window in a copy built from source:** it offered the original PearUI's releases after every start. Check for Updates still looks when you ask.

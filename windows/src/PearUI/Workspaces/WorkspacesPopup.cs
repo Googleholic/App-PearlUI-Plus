@@ -131,7 +131,7 @@ internal sealed class WorkspacesPopup : BarPopup
     private void OpenMenu(Func<List<GlassMenu.Entry>> menu)
     {
         var at = Forms.Cursor.Position;
-        Then(() => new GlassMenu(menu()).ShowAt(at.X, at.Y));
+        ShowSide(menu(), at.X, at.Y);
     }
 
     private List<GlassMenu.Entry> MenuFor(FocusMode mode)

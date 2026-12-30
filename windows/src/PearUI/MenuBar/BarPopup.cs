@@ -9,6 +9,7 @@ namespace PearUI.MenuBar;
 public abstract class BarPopup : OverlayWindow
 {
     private bool _closing;
+    private GlassMenu _side;
 
     public event Action PopupClosed;
 
@@ -17,7 +18,7 @@ public abstract class BarPopup : OverlayWindow
         FallbackCornerRadius = 20;
         SizeToContent = SizeToContent.Manual;
         Width = width;
-        Deactivated += (_, _) => CloseMenu();
+        Deactivated += (_, _) => { if (_side == null) CloseMenu(); };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { CloseMenu(); e.Handled = true; } };
     }
 
@@ -71,10 +72,28 @@ public abstract class BarPopup : OverlayWindow
         if (Math.Abs(height - Height) >= 1) Height = height;
     }
 
+    /// <summary>Opens a menu about something in this popup, which stays open under it. Choosing an entry closes both; a click elsewhere too.</summary>
+    protected void ShowSide(IEnumerable<GlassMenu.Entry> entries, int x, int y)
+    {
+        _side?.CloseMenu();
+        var menu = new GlassMenu(entries.Select(e => e?.Action is { } run ? e with { Action = () => { CloseMenu(); Dispatcher.BeginInvoke(run); } } : e));
+        menu.MenuClosed += () =>
+        {
+            if (_side != menu) return;
+            _side = null;
+            if (_closing) return;
+            if (menu.IsActive) Win32.ActivateWindow(Handle);   // Esc: back to this popup
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => { if (!IsActive && _side == null) CloseMenu(); });
+        };
+        _side = menu;
+        menu.ShowAt(x, y);
+    }
+
     public void CloseMenu()
     {
         if (_closing) return;
         _closing = true;
+        _side?.CloseMenu();
         PopupClosed?.Invoke();
         Close();
     }
