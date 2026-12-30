@@ -99,7 +99,7 @@ public sealed class ClaudeUsagePopup : BarPopup
     private readonly TextBlock _working = Soft();
     private readonly Dictionary<int, SessionRow> _rows = new();
     private readonly TextBlock _name = new() { FontSize = 13, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis }, _mail = Soft(), _plan = Soft();
-    private readonly Limit _week = new("Weekly"), _month = new("Monthly"), _session = new("Session");
+    private readonly Limit _week = new("Weekly"), _session = new("Session");
     private readonly TextBlock _note = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap }, _synced = Soft();
     private readonly Button _refresh, _signIn;
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(1) };   // "Synced 4s ago", only while the card is open
@@ -128,7 +128,7 @@ public sealed class ClaudeUsagePopup : BarPopup
         head.Children.Add(who);
         root.Children.Add(head);
 
-        foreach (var limit in new[] { _week, _month, _session }) root.Children.Add(limit.Root);
+        foreach (var limit in new[] { _week, _session }) root.Children.Add(limit.Root);
         _note.Margin = new Thickness(0, 16, 0, 0);
         root.Children.Add(_note);
         // The signing in happens there, between the user and Claude Code: PearUI only opens the terminal.
@@ -215,7 +215,6 @@ public sealed class ClaudeUsagePopup : BarPopup
         string week = Resets(view?.WeeklyResets);
         if (view?.WeeklyEstimated == true) week = Loc.T("Estimate") + (week.Length > 0 ? " · " + week : "");
         _week.Show(view?.Weekly, view?.WeeklyPace, week, view == null ? null : string.Join("  ·  ", view.Models.Where(m => m.Percent > 0).Take(3).Select(m => m.Name + " " + UsageText.Percent(m.Percent))));
-        _month.Show(view?.Monthly, view?.MonthlyPace, view?.MonthlySince is { } since ? Loc.F("Estimate since {0}", since.ToString("d MMM", CultureInfo.CurrentCulture)) : Loc.T("Estimate"));
         _session.Show(view?.Session, view?.SessionPace, Resets(view?.SessionResets));
 
         _note.Text = usage.State switch

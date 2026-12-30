@@ -41,7 +41,7 @@ Please report problems with PearlUI+ [here](https://github.com/Googleholic/App-P
 - **Screenshots you can mark up**, and copying text straight off the screen.
 - **A Server widget** for your own Linux server.
 - **A Claude Duet widget:** the chat itself, always open on your desktop.
-- **Your Claude limits in the menu bar:** this week and an estimate for the month, and which Claude session needs you.
+- **Your Claude limits in the menu bar:** this week and the session, and which Claude session needs you.
 - **A VPN shield** for Private Internet Access, with a 5-minute pause that always reconnects.
 - **Search across every drive** and your cloud folders, and the web with the search engine you choose.
 - **Start Claude Here** in Finder, File Explorer, search and on the desktop.
@@ -75,7 +75,7 @@ A slim menu bar runs across the top of every display: the pear menu (Settings, S
 
 - **Clock in the middle:** turn on "Show the clock in the middle of the menu bar" in Settings → Menu Bar to keep the date and time in the centre of the bar, as in elementary OS. When the items on the right leave it no room, it moves back to the right until there is.
 - **Battery saver:** the battery menu has a switch that turns Windows' Energy Saver on or off. If Windows doesn't take the change, the row opens Windows' own battery saver page instead.
-- **Claude usage:** with Claude Code on this PC, the bar shows how much of this week's Claude limit is used, and an estimate for the month. Click it for the session and each model, and for the Claude sessions running on this PC. The mark turns amber and a banner tells you when a session finishes or needs an answer. Both can be turned off in Settings → Menu Bar.
+- **Claude usage:** with Claude Code on this PC, the bar shows how much of this week's Claude limit is used, and the session's when your plan has one. Click it for each model, and for the Claude sessions running on this PC. The mark turns amber and a banner tells you when a session finishes or needs an answer. Both can be turned off in Settings → Menu Bar.
 - **VPN:** with Private Internet Access on this PC, a shield shows whether it is connected: solid when it is, hollow when it isn't. Click it to connect, disconnect or pause for 5 minutes. A pause always reconnects by itself, even if PearlUI+ is closed meanwhile. There is a tile for the Control Center too.
 
 The Dock holds your pinned and running apps. Icons grow as you hover, bounce when an app starts, and a small dot marks the ones that are running. It slides away when you don't need it and returns when you push the pointer to the bottom edge.

@@ -4,10 +4,9 @@ using Xunit;
 
 namespace PearUI.Tests;
 
-/// <summary>Claude usage: reading the answer and the account, the month made from weekly readings, and the count from the transcripts.</summary>
+/// <summary>Claude usage: reading the answer and the account, the week and the session, and the count from the transcripts.</summary>
 public class ClaudeUsageTests
 {
-    private static readonly TimeZoneInfo Utc = TimeZoneInfo.Utc;
     private static DateTimeOffset At(int month, int day, double hour = 0) => new DateTimeOffset(2026, month, day, 0, 0, 0, TimeSpan.Zero).AddHours(hour);
     private static UsageReading Week(DateTimeOffset at, double percent, DateTimeOffset? resets) => new(at, null, new(percent, resets), Array.Empty<ModelUsage>());
 
@@ -56,59 +55,34 @@ public class ClaudeUsageTests
         Assert.Null(ClaudeAccount.PlanName(null, "something_else", null));
     }
 
-    // ---------- the month
+    // ---------- the week
     [Fact]
-    public void The_month_is_the_weeks_against_a_month_of_weekly_limits()
+    public void Shows_the_week_as_read()
     {
         var ledger = new UsageLedger();
-        ledger.Add(Week(At(12, 22, 12), 46, At(12, 25)), "a", zone: Utc);   // that week began on the 18th
-        var view = ledger.View(At(12, 22, 12), zone: Utc);
+        ledger.Add(Week(At(12, 22, 12), 46, At(12, 25)), "a");   // that week began on the 18th
+        var view = ledger.View(At(12, 22, 12));
         Assert.Equal(46, view.Weekly);
         Assert.False(view.WeeklyEstimated);
-        Assert.Equal(46 / (31 / 7.0), view.Monthly.Value, 6);
-        Assert.Equal(new DateOnly(2026, 12, 18), view.MonthlySince);
-        Assert.Equal(21.5 / 31, view.MonthlyPace, 6);
         Assert.Equal(4.5 / 7, view.WeeklyPace.Value, 6);
-    }
-
-    [Fact]
-    public void More_use_adds_the_difference_and_a_new_week_adds_all_of_it()
-    {
-        var ledger = new UsageLedger();
-        ledger.Add(Week(At(12, 10), 20, At(12, 12)), "a", zone: Utc);
-        ledger.Add(Week(At(12, 11), 30, At(12, 12).AddSeconds(1)), "a", zone: Utc);
-        ledger.Add(Week(At(12, 14), 5, At(12, 19)), "a", zone: Utc);
-        Assert.Equal(35, ledger.Days.Values.Sum(), 6);
-        Assert.Equal(10, ledger.Days["2026-12-10"], 6);
-        Assert.Equal(5.0 / 2, ledger.Days["2026-12-12"], 6);   // from the new week's start, not from the last look
-    }
-
-    [Fact]
-    public void A_week_across_two_months_counts_in_both()
-    {
-        var ledger = new UsageLedger();
-        ledger.Add(Week(At(12, 3), 40, At(12, 6)), "a", zone: Utc);   // 29 Nov to 3 Dec: half in each
-        var view = ledger.View(At(12, 3), zone: Utc);
-        Assert.Equal(20 / (31 / 7.0), view.Monthly.Value, 6);
-        Assert.Equal(new DateOnly(2026, 12, 1), view.MonthlySince);
     }
 
     [Fact]
     public void Another_account_starts_over()
     {
         var ledger = new UsageLedger();
-        ledger.Add(Week(At(12, 10), 80, At(12, 12)), "a", zone: Utc);
-        ledger.Add(Week(At(12, 11), 10, At(12, 12)), "b", zone: Utc);
-        Assert.Equal(10, ledger.Days.Values.Sum(), 6);
+        ledger.Add(Week(At(12, 10), 80, At(12, 12)), "a");
+        ledger.Add(Week(At(12, 11), 10, At(12, 12)), "b");
+        Assert.Equal(10, ledger.View(At(12, 11)).Weekly);
     }
 
     [Fact]
     public void Survives_being_saved()
     {
         var ledger = new UsageLedger();
-        ledger.Add(new(At(12, 22), new(38, At(12, 22, 3)), new(46, At(12, 25)), new[] { new ModelUsage("Fable", 7) }), "a", zone: Utc);
+        ledger.Add(new(At(12, 22), new(38, At(12, 22, 3)), new(46, At(12, 25)), new[] { new ModelUsage("Fable", 7) }), "a");
         var back = JsonSerializer.Deserialize<UsageLedger>(JsonSerializer.Serialize(ledger));
-        var (x, y) = (ledger.View(At(12, 22, 1), zone: Utc), back.View(At(12, 22, 1), zone: Utc));
+        var (x, y) = (ledger.View(At(12, 22, 1)), back.View(At(12, 22, 1)));
         Assert.Equal(x with { Models = null }, y with { Models = null });
         Assert.Equal(x.Models, y.Models);
     }
@@ -118,13 +92,12 @@ public class ClaudeUsageTests
     public void Two_readings_teach_the_rate_and_the_week_is_carried_on()
     {
         var ledger = new UsageLedger();
-        ledger.Add(Week(At(12, 20), 10, At(12, 25)), "a", _ => 0, Utc);
-        ledger.Add(Week(At(12, 21), 20, At(12, 25)), "a", _ => 50, Utc);
+        ledger.Add(Week(At(12, 20), 10, At(12, 25)), "a", _ => 0);
+        ledger.Add(Week(At(12, 21), 20, At(12, 25)), "a", _ => 50);
         Assert.Equal(0.2, ledger.Rate.Value, 6);
-        var view = ledger.View(At(12, 22), _ => 25, Utc);
+        var view = ledger.View(At(12, 22), _ => 25);
         Assert.Equal(25, view.Weekly.Value, 6);
         Assert.True(view.WeeklyEstimated);
-        Assert.Equal(25 / (31 / 7.0), view.Monthly.Value, 6);
         Assert.Equal(At(12, 21), view.SyncedAt);
     }
 
@@ -132,8 +105,8 @@ public class ClaudeUsageTests
     public void A_step_of_one_percent_teaches_nothing()
     {
         var ledger = new UsageLedger();
-        ledger.Add(Week(At(12, 20), 10, At(12, 25)), "a", _ => 0, Utc);
-        ledger.Add(Week(At(12, 21), 11, At(12, 25)), "a", _ => 50, Utc);
+        ledger.Add(Week(At(12, 20), 10, At(12, 25)), "a", _ => 0);
+        ledger.Add(Week(At(12, 21), 11, At(12, 25)), "a", _ => 50);
         Assert.Null(ledger.Rate);
     }
 
@@ -141,12 +114,12 @@ public class ClaudeUsageTests
     public void After_a_reset_the_week_starts_at_nothing_and_an_old_session_is_gone()
     {
         var ledger = new UsageLedger();
-        ledger.Add(new(At(12, 22), new(38, At(12, 22, 3)), new(46, At(12, 25)), Array.Empty<ModelUsage>()), "a", zone: Utc);
-        Assert.Equal(38, ledger.View(At(12, 22, 1), zone: Utc).Session);
-        Assert.Equal(0.6, ledger.View(At(12, 22, 1), zone: Utc).SessionPace.Value, 6);
-        Assert.Equal(At(12, 22, 3), ledger.NextTurn(At(12, 22, 1), Utc));
-        Assert.Equal(At(12, 25), ledger.NextTurn(At(12, 23), Utc));
-        var view = ledger.View(At(12, 26), zone: Utc);
+        ledger.Add(new(At(12, 22), new(38, At(12, 22, 3)), new(46, At(12, 25)), Array.Empty<ModelUsage>()), "a");
+        Assert.Equal(38, ledger.View(At(12, 22, 1)).Session);
+        Assert.Equal(0.6, ledger.View(At(12, 22, 1)).SessionPace.Value, 6);
+        Assert.Equal(At(12, 22, 3), ledger.NextTurn(At(12, 22, 1)));
+        Assert.Equal(At(12, 25), ledger.NextTurn(At(12, 23)));
+        var view = ledger.View(At(12, 26));
         Assert.Null(view.Session);
         Assert.Equal(0, view.Weekly);
         Assert.True(view.WeeklyEstimated);
@@ -156,9 +129,8 @@ public class ClaudeUsageTests
     [Fact]
     public void Nothing_read_shows_nothing()
     {
-        var view = new UsageLedger().View(At(12, 22), _ => 5, Utc);
+        var view = new UsageLedger().View(At(12, 22), _ => 5);
         Assert.Null(view.Weekly);
-        Assert.Null(view.Monthly);
         Assert.Null(view.SyncedAt);
     }
 

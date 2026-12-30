@@ -12,9 +12,9 @@ internal static class ClaudeUsagePanel
         var all = new StackPanel();
         if (!ClaudeFiles.Installed) return all;
 
-        var box = new CheckBox { Content = "Claude usage (this week's and this month's limits)", IsChecked = SettingsStore.Current.MenuBarShowClaudeUsage };
+        var box = new CheckBox { Content = "Claude usage", IsChecked = SettingsStore.Current.MenuBarShowClaudeUsage };
         box.Click += (_, _) => { SettingsStore.Current.MenuBarShowClaudeUsage = box.IsChecked == true; SettingsStore.Save(); };
-        var hint = new TextBlock { Text = "Asks Anthropic with the sign-in Claude Code keeps on this PC, at most every half hour while you use Claude Code. The sign-in is never saved or sent anywhere else. The month is an estimate: Claude has no monthly limit." };
+        var hint = new TextBlock { Text = "Asks Anthropic with the sign-in Claude Code keeps on this PC, at most every half hour while you use Claude Code. The sign-in is never saved or sent anywhere else." };
         hint.SetResourceReference(FrameworkElement.StyleProperty, "Hint");
         var banners = new CheckBox { Content = "Tell me when a Claude session finishes or needs an answer", IsChecked = SettingsStore.Current.ClaudeSessionBanners, Margin = new Thickness(0, 12, 0, 0) };
         banners.Click += (_, _) => { SettingsStore.Current.ClaudeSessionBanners = banners.IsChecked == true; SettingsStore.Save(); };

@@ -45,14 +45,14 @@ internal sealed class ClaudeMark : InkElement
 }
 
 /// <summary>
-/// The menu bar item: the mark (amber when a session wants you) with the number of sessions at work, and the weekly and monthly bars one above the other. Drawn like the bar's own symbols: only the ink of that
+/// The menu bar item: the mark (amber when a session wants you) with the number of sessions at work, and the weekly bar, with the session one under it when the plan has sessions. Drawn like the bar's own symbols: only the ink of that
 /// display, plain weight, and what is not filled dimmed as far as <see cref="ActivityRing"/> and <see cref="Shell.GlassIcon"/> dim it.
 /// </summary>
 internal sealed class ClaudeBarItem : InkElement
 {
     private const double MarkSize = 15, LabelX = 21, BarX = 35, BarW = 42, BarH = 4.5, Font = 10.5, Dim = 0.28;
     private const double Narrow = 109, Digit = 6, DigitGap = 4;
-    private double? _week, _month;
+    private double? _week, _session;
     private int _working;
     private bool _needsYou;
     private string _instead;
@@ -82,10 +82,10 @@ internal sealed class ClaudeBarItem : InkElement
         InvalidateVisual();
     }
 
-    public void Show(double? week, double? month)
+    public void Show(double? week, double? session)
     {
-        if (week == _week && month == _month) return;
-        (_week, _month) = (week, month);
+        if (week == _week && session == _session) return;
+        (_week, _session) = (week, session);
         InvalidateVisual();
     }
 
@@ -103,10 +103,11 @@ internal sealed class ClaudeBarItem : InkElement
             var words = Text(_instead);
             dc.DrawText(words, new(LabelX, (Height - words.Height) / 2));
         }
+        else if (_session == null) Row(dc, Height / 2, "W", _week);
         else
         {
             Row(dc, 5.5, "W", _week);
-            Row(dc, 16.5, "M", _month);
+            Row(dc, 16.5, "S", _session);
         }
         dc.Pop();
     }
