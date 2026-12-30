@@ -86,6 +86,9 @@ public static class ShortcutActions
         A("win-min", GroupWindows, "Minimize window", WindowActions.Minimize),
         A("win-close", GroupWindows, "Close window", WindowActions.Close),
         Checked("win-display", GroupWindows, "Move window to the next display", WindowActions.NextDisplay),
+        A("zone-next", GroupWindows, "Move window to the next zone", () => Zones.SnapZones.Step(1)),
+        A("zone-previous", GroupWindows, "Move window to the previous zone", () => Zones.SnapZones.Step(-1)),
+        A("zone-edit", GroupWindows, "Edit the zones of this display", Zones.SnapZones.Edit),
         A("desktop", GroupWindows, "Show the desktop", () => Key(Win32.VK_LWIN, (byte)'D')),
 
         // Automatic tiling

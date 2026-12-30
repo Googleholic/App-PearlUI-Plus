@@ -108,7 +108,7 @@ public partial class MenuBarWindow
         _dragTimer.Stop();
         _preview?.Hide();
         _zone = SnapZone.None;
-        if (!snap || !moved || target == IntPtr.Zero || zone == SnapZone.None || !Win32.IsWindow(target)) return;
+        if (Zones.SnapZones.Dropped(target) || !snap || !moved || target == IntPtr.Zero || zone == SnapZone.None || !Win32.IsWindow(target)) return;
 
         Win32.GetCursorPos(out var now);
         var r = ZoneRect(zone, now);
@@ -119,6 +119,7 @@ public partial class MenuBarWindow
     /// <summary>The snap outline, and the hold-at-the-edge move to the next desktop.</summary>
     private void UpdateDragFeedback(Win32.POINT now)
     {
+        if (Zones.SnapZones.Dragging(_tbTarget, now)) { _zone = SnapZone.None; _dragEdgeSide = 0; _preview?.Hide(); return; }
         var virtualScreen = Forms.SystemInformation.VirtualScreen;
         int side = now.X <= virtualScreen.Left + 2 ? -1 : now.X >= virtualScreen.Right - 3 ? 1 : 0;
         if (side == 0)

@@ -84,6 +84,7 @@ struct Lights
     int   minW;        // narrowest the window has been since it last settled (px)
     bool  noTransitions; // Windows' maximise/minimise animation is switched off for this window (see Reposition)
     int   barH;        // height (px) of the app's own title bar, measured from the screen; 0 = not measured yet
+    int   nextBarH;    // the height the last look gave, taken over when the next one agrees
     int   capH;        // visible height (px) of a title bar Windows draws (kind 1), from the window's geometry: shorter when maximised
     bool  sysStripped; // WS_SYSMENU was taken off this window so Windows draws no buttons of its own (restored when we let go)
     int   kind;        // 0 = not decided, 1 = Windows draws the title bar buttons (we take them away), 2 = the app draws its own (we cover them)

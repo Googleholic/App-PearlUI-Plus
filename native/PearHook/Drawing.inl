@@ -48,11 +48,27 @@ int ReportedCaptionSide(const Lights* L, float scale, RECT& bounds)
     return L->kind == 1 || L->windowsFrame ? -1 : 0;
 }
 
+bool IsButtonHit(LRESULT hit) { return hit == HTCLOSE || hit == HTMINBUTTON || hit == HTMAXBUTTON; }
+
+// What the app says is at this place. Windows Terminal, File Explorer and other WinUI apps answer for their buttons in a child window that
+// lies over the title bar, not in the window itself, so that one is asked too.
 LRESULT CaptionHit(HWND owner, int x, int y)
 {
-    DWORD_PTR hit = 0;
-    return SendMessageTimeoutW(owner, WM_NCHITTEST, 0, MAKELPARAM(x, y), SMTO_BLOCK | SMTO_ABORTIFHUNG, 25, &hit)
-        ? (LRESULT)hit : HTERROR;
+    LRESULT first = HTERROR;
+    HWND at = owner;
+    for (int depth = 0; at && depth < 4; ++depth)
+    {
+        DWORD_PTR hit = 0;
+        LRESULT said = SendMessageTimeoutW(at, WM_NCHITTEST, 0, MAKELPARAM(x, y), SMTO_BLOCK | SMTO_ABORTIFHUNG, 25, &hit) ? (LRESULT)hit : HTERROR;
+        if (!depth) first = said;
+        if (IsButtonHit(said)) return said;
+        POINT p = { x, y };
+        if (!IsWindow(at) || !ScreenToClient(at, &p)) break;
+        HWND inner = ChildWindowFromPointEx(at, p, CWP_SKIPINVISIBLE);
+        if (inner == at) break;
+        at = inner;
+    }
+    return first;
 }
 
 template <typename HitAt>
@@ -62,7 +78,7 @@ int CaptionExtent(int inside, int outside, HitAt hitAt)
     {
         int mid = inside + (outside - inside) / 2;
         LRESULT hit = hitAt(mid);
-        if (hit == HTCLOSE || hit == HTMINBUTTON || hit == HTMAXBUTTON) inside = mid;
+        if (IsButtonHit(hit)) inside = mid;
         else outside = mid;
     }
     return outside;
@@ -137,13 +153,11 @@ Layout LayoutFor(const Lights* L)
         // As tall as the real bar, so the dots are centred in it on every app, DPI and window state. The strip starts 1 pixel down,
         // under the window's top border.
         m.h = full;
-        if (m.cover && L->barH > 0) m.h = L->barH;
+        if (m.cover && L->buttonH > 0) m.h = L->buttonH;   // the app's own word on its buttons beats anything read from the screen
+        else if (m.cover && L->barH > 0) m.h = L->barH;
         else if (L->kind == 1 && L->capH > 1) m.h = L->capH - 1;
         else if (L->kind == 2 && L->barH > 0) m.h = L->barH;
         if (m.cover && (!m.right || L->windowsFrame) && L->captionH > m.h) m.h = L->captionH;
-        // The height read from the screen can stop at an icon or a line inside the bar. The app's own buttons must never show under the
-        // strip, so it always reaches the bottom of them.
-        if (m.cover && L->buttonH > m.h) m.h = L->buttonH;
         m.firstX = m.right ? m.w - (RightMargin + Dot * 3 + Gap * 2) * m.s : PadX * m.s;
     }
     else
@@ -154,7 +168,7 @@ Layout LayoutFor(const Lights* L)
             : (int)(BarH * m.s + 0.5f);
         m.firstX = PadX * m.s;
     }
-    m.cy = m.h / 2.0f;
+    m.cy = (m.cover && L->buttonH > 0 ? L->buttonH : m.h) / 2.0f;   // the middle of the button that is being replaced
     return m;
 }
 
@@ -269,7 +283,7 @@ bool LookAtTitleBar(HWND owner, bool steam, int innerEdge, int stripTop, float s
 
 bool LooksDifferent(const Lights* L, const TitleBarLook& seen)
 {
-    return seen.r != L->bgR || seen.g != L->bgG || seen.b != L->bgB || seen.barH != L->barH;
+    return seen.r != L->bgR || seen.g != L->bgG || seen.b != L->bgB || (!L->buttonH && seen.barH != L->barH);
 }
 
 // Looks at the title bar and keeps what it saw. On the window's own thread. Returns true when the colour or the height changed.
@@ -284,7 +298,10 @@ bool SampleTitleBar(Lights* L, int innerEdge, int stripTop, float s, bool right)
     (L->active ? L->haveActive : L->haveInactive) = true;
     bool changed = LooksDifferent(L, seen);
     L->bgR = r; L->bgG = g; L->bgB = b;
-    L->barH = seen.barH;
+    // A height read from the screen counts once it was seen twice: a resize or a tab passing by gives one odd picture, and the buttons
+    // jumped to it and back. The watchdog keeps asking while the two differ.
+    if (!L->barH || seen.barH == L->nextBarH) L->barH = seen.barH;
+    L->nextBarH = seen.barH;
     return changed;
 }
 

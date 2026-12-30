@@ -87,6 +87,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\src\PearUI\Zones\ZoneLayout.cs" Link="Linked\Zones\ZoneLayout.cs" />
+    <Compile Include="..\..\src\PearUI\Zones\FancyZonesImport.cs" Link="Linked\Zones\FancyZonesImport.cs" />
     <Compile Include="..\..\src\PearUI\Tiling\TileGeometry.cs" Link="Linked\Tiling\TileGeometry.cs" />
     <Compile Include="..\..\src\PearUI\Tiling\TileTree.cs" Link="Linked\Tiling\TileTree.cs" />
     <Compile Include="..\..\src\PearUI\Tiling\TileLayout.cs" Link="Linked\Tiling\TileLayout.cs" />

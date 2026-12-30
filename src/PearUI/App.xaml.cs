@@ -192,6 +192,7 @@ public partial class App : Application
         SystemEvents.UserPreferenceChanged += (_, _) => Dispatcher.BeginInvoke(CheckGlassMode);
         ApplySettings(true);
         Guard("tiling", Tiling.Tiler.Start);
+        Guard("snap zones", Zones.SnapZones.Start);
         Guard("stage manager", () => { if (SettingsStore.Current.StageManager) StageManager.StageManager.Instance.SetEnabled(true); });
 
         // First start: greet the user once the menu bar and Dock are up.
@@ -315,6 +316,7 @@ public partial class App : Application
         try { Shell.MacContextMenu.Instance.Stop(); } catch (Exception quiet) { ErrorLog.Note(quiet); }
         try { TaskbarController.Show(); } catch (Exception quiet) { ErrorLog.Note(quiet); }
         try { _hotCorners?.Dispose(); } catch (Exception quiet) { ErrorLog.Note(quiet); }
+        try { Zones.SnapZones.Stop(); } catch (Exception quiet) { ErrorLog.Note(quiet); }
         try { Tiling.Tiler.Stop(); } catch (Exception quiet) { ErrorLog.Note(quiet); }             // remembers where the tiled windows came from
         try { _windowFitter?.Dispose(); } catch (Exception quiet) { ErrorLog.Note(quiet); }
         try { _startBlocker?.Dispose(); } catch (Exception quiet) { ErrorLog.Note(quiet); } // Windows key opens Start again

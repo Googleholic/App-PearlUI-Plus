@@ -32,7 +32,7 @@ public sealed class WindowHookInjector : IDisposable
     private const string LightsProp = "PearUI.Lights";
     private const string NewWindowProp = "PearUI.NewWindow";   // keep equal to the one in native/PearHook/PearHook.cpp (Attach)
     private const string AnimateMessage = "PearUI.WindowControls.Animate";   // PEAR_ANIMATE_MSG
-    private const string OverlayTitle = "PearUI Window Buttons v24 fork4";   // keep equal to PEAR_OVERLAY_TITLE in native/PearHook/Shared.h
+    private const string OverlayTitle = "PearUI Window Buttons v25 fork5";   // keep equal to PEAR_OVERLAY_TITLE in native/PearHook/Shared.h
     private const int BlockSize = 1056, FlagsOffset = 1044, AnimHwndOffset = 1048, BlockVersion = 3, ExcludedChars = 512;
     private const int WH_GETMESSAGE = 3;
 
@@ -46,6 +46,7 @@ public sealed class WindowHookInjector : IDisposable
     private readonly Dictionary<uint, IntPtr> _hooks = new();           // UI thread id -> hook handle
     private readonly Dictionary<uint, bool> _processOk = new();          // process id -> may we hook it (cached)
     private readonly bool _selfElevated;
+    private readonly Dictionary<uint, int> _refused = new();             // process id -> how often Windows refused the hook
     private bool _on;
     private IntPtr _showHook, _uncloakHook;
     private Win32.WinEventDelegate _showProc;   // kept alive for as long as the hooks are installed
@@ -241,9 +242,9 @@ public sealed class WindowHookInjector : IDisposable
             if (!shown) return;
             // Tooltips, menus and notices of programs without our hook show all the time: nothing to come back for.
             uint tid = Win32.GetWindowThreadProcessId(hwnd, out _);
-            if (!_hooks.ContainsKey(tid) && Win32.GetClass(hwnd) != "ApplicationFrameWindow") return;
+            if (!_hooks.ContainsKey(tid) && !MayGetButtons(hwnd)) return;
             // The window may still be a small placeholder when it shows: look again once it has its real size.
-            foreach (int ms in new[] { 120, 300 })
+            foreach (int ms in new[] { 120, 300, 1000, 2500 })
             {
                 var again = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
                 again.Tick += (_, _) => { again.Stop(); HookNewWindow(hwnd, true); };
@@ -257,13 +258,19 @@ public sealed class WindowHookInjector : IDisposable
             Win32.WINEVENT_OUTOFCONTEXT | Win32.WINEVENT_SKIPOWNPROCESS);
     }
 
-    private readonly Dictionary<uint, DateTime> _early = new();   // threads hooked ahead of the window list, and until when to keep them
+    private readonly Dictionary<uint, IntPtr> _early = new();   // threads hooked ahead of the window list, and the window that is the reason
+
+    /// <summary>A window with a title bar or a frame to resize by, that is not a tool window. The rest is decided by the hook, from the inside.</summary>
+    private static bool MayGetButtons(IntPtr hwnd)
+    {
+        long style = Win32.GetWindowLongPtr(hwnd, Win32.GWL_STYLE).ToInt64(), ex = Win32.GetWindowLongPtr(hwnd, Win32.GWL_EXSTYLE).ToInt64();
+        return ((style & 0x00C00000L) == 0x00C00000L || (style & 0x00040000L) != 0) && (ex & (Win32.WS_EX_TOOLWINDOW | Win32.WS_EX_NOACTIVATE)) == 0;
+    }
 
     /// <summary>
-    /// Hooks the thread of a Windows app's window the moment it shows, and tells the hook it is new (wParam 1), without waiting for the window
-    /// list: Calculator and Settings make each window on a new thread and show it hidden ("cloaked"); the list does not take it until it
-    /// is revealed, which is too late for its buttons to be ready. Windows of apps already hooked are also woken up. Everything else
-    /// goes through the window list as before.
+    /// Hooks the thread of a window the moment it shows, without waiting for the window list, which can be seconds behind (Notepad opened
+    /// with Windows' own buttons and kept them until it was used). Calculator and Settings show their window hidden ("cloaked") first: the
+    /// hook is told, so that their buttons are ready when it is revealed. Windows of apps already hooked are woken up.
     /// </summary>
     private void HookNewWindow(IntPtr hwnd, bool isNew)
     {
@@ -276,13 +283,13 @@ public sealed class WindowHookInjector : IDisposable
                 SetProp(hwnd, NewWindowProp, new IntPtr(1));   // read by the hook when it makes the window's strip: hold it until the window is revealed
             if (!_hooks.ContainsKey(tid))
             {
-                if (Win32.GetClass(hwnd) != "ApplicationFrameWindow") return;
+                if (!MayGetButtons(hwnd)) return;
                 if (!Win32.GetWindowRect(hwnd, out var r) || r.Right - r.Left < 220 || r.Bottom - r.Top < 80) return;   // still a placeholder
                 if (!MayHook(pid, hwnd, null)) return;
                 IntPtr hk = SetWindowsHookEx(WH_GETMESSAGE, _proc, _module, tid);
                 if (hk == IntPtr.Zero) return;
                 _hooks[tid] = hk;
-                _early[tid] = DateTime.UtcNow.AddSeconds(5);   // Sweep must not drop it before the window list has the window
+                _early[tid] = hwnd;   // Sweep must not drop it before the window list has the window
             }
             PostThreadMessage(tid, _refreshMsg, IntPtr.Zero, IntPtr.Zero);
         }
@@ -313,14 +320,20 @@ public sealed class WindowHookInjector : IDisposable
                 if (_hooks.ContainsKey(tid) || !MayHook(pid, w.Hwnd, app.ExePath)) continue;
 
                 IntPtr hook = SetWindowsHookEx(WH_GETMESSAGE, _proc, _module, tid);
-                if (hook == IntPtr.Zero) { _processOk[pid] = false; continue; }   // not allowed (protected app): do not try again
+                if (hook == IntPtr.Zero)
+                {   // not allowed (a protected app), or the program was not ready yet: a few tries, then leave it
+                    _refused[pid] = _refused.GetValueOrDefault(pid) + 1;
+                    if (_refused[pid] >= 4) _processOk[pid] = false;
+                    continue;
+                }
                 _hooks[tid] = hook;
                 PostThreadMessage(tid, _refreshMsg, IntPtr.Zero, IntPtr.Zero);   // wakes the hook so it attaches right away
             }
 
-        foreach (uint gone in _processOk.Keys.Where(p => !processes.Contains(p)).ToList()) _processOk.Remove(gone);   // its id may come back as another program
+        foreach (uint gone in _processOk.Keys.Where(p => !processes.Contains(p)).ToList()) { _processOk.Remove(gone); _refused.Remove(gone); }   // its id may come back as another program
 
-        foreach (var tid in _hooks.Keys.Where(t => !alive.Contains(t) && !(_early.TryGetValue(t, out var until) && until > DateTime.UtcNow)).ToList())
+        // The list only has the desktop in front: a window on another one keeps its hook, or its next window there would wait for its buttons.
+        foreach (var tid in _hooks.Keys.Where(t => !alive.Contains(t) && !(_early.TryGetValue(t, out var w) && Win32.IsWindow(w) && Win32.GetWindowThreadProcessId(w, out _) == t)).ToList())
         {
             _early.Remove(tid);
             UnhookWindowsHookEx(_hooks[tid]);
