@@ -123,6 +123,7 @@ public partial class DockWindow : OverlayWindow
 
         MouseMove += OnMouseMove;
         MouseLeave += OnMouseLeave;
+        MouseWheel += OnVolumeWheel;
         // Files dragged from File Explorer (or the Downloads stack) can be dropped on Dock items.
         AllowDrop = true;
         DragEnter += OnDragOver;

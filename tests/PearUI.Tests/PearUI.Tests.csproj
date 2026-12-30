@@ -213,4 +213,15 @@
     <Compile Include="..\..\src\PearUI\Themes\WheelMath.cs" Link="Linked\WheelMath.cs" />
   </ItemGroup>
 
+  <!-- The newer widgets, the focus timer, light and dark on a schedule, the Dock's volume wheel. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\PearUI\Themes\SunTimes.cs" Link="Linked\SunTimes.cs" />
+    <Compile Include="..\..\src\PearUI\Themes\LookPlan.cs" Link="Linked\LookPlan.cs" />
+    <Compile Include="..\..\src\PearUI\Actions\FocusRun.cs" Link="Linked\FocusRun.cs" />
+    <Compile Include="..\..\src\PearUI\Widgets\NoteText.cs" Link="Linked\NoteText.cs" />
+    <Compile Include="..\..\src\PearUI\Widgets\PhotoDeck.cs" Link="Linked\PhotoDeck.cs" />
+    <Compile Include="..\..\src\PearUI\Widgets\CalculatorPad.cs" Link="Linked\CalculatorPad.cs" />
+    <Compile Include="..\..\src\PearUI\Native\VolumeWheel.cs" Link="Linked\VolumeWheel.cs" />
+  </ItemGroup>
+
 </Project>

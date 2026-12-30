@@ -40,6 +40,7 @@ internal static class SearchActions
         SearchBookmarks.AddTo(direct, query);
         Emoji(direct, query);
         Timer(direct, query);
+        FocusTimer.AddTo(direct, query);
         Quit(direct, query);
         SearchClaude.AddTo(direct, query, front);
 

@@ -21,7 +21,7 @@ public static class SectionDefaults
         ["Dock"] = new[]
         {
             "DockAllDisplays", "DockIconSize", "DockCornerRadius", "DockMagnification", "DockMagnifiedSize", "DockAutoHide", "DockShowRunningApps",
-            "DockBadges", "DockMinimizedWindows", "DockShowMissionControl",
+            "DockBadges", "DockMinimizedWindows", "DockShowMissionControl", "DockVolumeWheel",
         },
     };
 

@@ -33,6 +33,9 @@ internal abstract class WidgetContent
     /// <summary>True for a widget you type in: its window may then have the keyboard, and is never see-through (a web page can't be drawn in one that is).</summary>
     public virtual bool TakesTyping => false;
 
+    /// <summary>With <see cref="TakesTyping"/>: the window has the keyboard only while text in it is being typed (see <see cref="WidgetTyping"/>), not after any click.</summary>
+    public virtual bool FocusInText => false;
+
     /// <summary>What a screen reader says for this widget, with the current values.</summary>
     public string AccessibleName { get; protected set; } = "";
 

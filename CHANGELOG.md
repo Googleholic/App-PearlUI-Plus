@@ -5,6 +5,10 @@ PearlUI+ changes are listed first. Below them is the changelog of the original P
 ## PearlUI+ Unreleased
 
 ### Added
+- **Four more desktop widgets:** Notes, with lines to tick off; Photos from a folder on this PC, another one every hour or with a click; a Calculator; and a Pinned Window, a small live view of a window you choose. A click brings that window to the front.
+- **A focus timer:** type "focus" in search or give it a key. 25 minutes of work and a 5-minute break unless you choose otherwise, counted down in the menu bar, with Do Not Disturb while you work if you like. It goes on after a restart.
+- **Volume from the Dock:** scroll over a running app's icon to change that app's volume.
+- **Light and dark on a schedule** (off by default), in Settings → General: at two set times, or from sunset to sunrise for the weather's city. It can change Windows and its apps too.
 - **A new player** under the now-playing item: a tab for each program that plays, bars that move with the sound and stand on the song's own line (click or drag it to go to that place), shuffle and repeat, and that program's own volume. Lyrics are there too, off until you switch them on in Settings → Menu Bar.
 - **Left, middle and right in the menu bar:** drag any item to a side, or right-click it. Previous, play and next sit beside the song's name while there is room.
 - **Weather in the menu bar** (off by default), with the next days when clicked.
