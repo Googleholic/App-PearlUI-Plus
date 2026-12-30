@@ -113,7 +113,7 @@ internal static class SnapZones
     private static void OnEvent(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
     {
         if (idObject != Win32.OBJID_WINDOW || idChild != 0 || hwnd == IntPtr.Zero) return;
-        try { if (ev == MoveStart) Begin(hwnd); else if (hwnd == _window) Drop(hwnd); }
+        try { if (ev == MoveStart) Begin(hwnd); else if (hwnd == _window) { Win32.GetCursorPos(out var p); Drop(hwnd, p, KeyDown); } }
         catch (Exception quiet) { ErrorLog.Note(quiet); End(); }
     }
 
@@ -136,15 +136,15 @@ internal static class SnapZones
     {
         if (_window == IntPtr.Zero || !Win32.IsWindow(_window)) { End(); return; }
         Win32.GetCursorPos(out var p);
-        Over(p.X, p.Y);
+        Over(p.X, p.Y, KeyDown);
     }
 
-    private static bool Over(int x, int y)
+    private static bool Over(int x, int y, bool key)
     {
         // An edge is being pulled: the opposite one stayed where it was. A maximised window changes its size when it is dragged off, but keeps no edge.
         var now = Rect(Win32.GetFrameBounds(_window));
         bool resizing = (now.W != _from.W && (now.X == _from.X || now.Right == _from.Right)) || (now.H != _from.H && (now.Y == _from.Y || now.Bottom == _from.Bottom));
-        var screen = KeyDown && !resizing ? _screens.FirstOrDefault(s => s.Bounds.Contains(x, y)) : null;
+        var screen = key && !resizing ? _screens.FirstOrDefault(s => s.Bounds.Contains(x, y)) : null;
         if (screen == null)
         {
             _over = default;
@@ -158,10 +158,9 @@ internal static class SnapZones
         return true;
     }
 
-    private static void Drop(IntPtr hwnd)
+    private static void Drop(IntPtr hwnd, Win32.POINT p, bool key)
     {
-        Win32.GetCursorPos(out var p);
-        bool zones = Over(p.X, p.Y);
+        bool zones = Over(p.X, p.Y, key);
         var (screen, layout, chosen) = _over;
         var from = _from;
         End();
@@ -201,7 +200,7 @@ internal static class SnapZones
     {
         if (!S.SnapZones) return false;
         if (_window != hwnd) { if (!Begin(hwnd)) return false; _look.Stop(); }
-        return Over(p.X, p.Y);
+        return Over(p.X, p.Y, KeyDown);
     }
 
     /// <summary>Let go. True when a zone took the window.</summary>
@@ -209,7 +208,7 @@ internal static class SnapZones
     {
         if (_window != hwnd || hwnd == IntPtr.Zero) return false;
         bool taken = _over.Zones?.Count > 0;
-        if (taken) Drop(hwnd); else End();
+        if (taken) { Win32.GetCursorPos(out var p); Drop(hwnd, p, true); } else End();
         return taken;
     }
 
