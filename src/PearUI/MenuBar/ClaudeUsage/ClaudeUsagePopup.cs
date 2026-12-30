@@ -132,7 +132,7 @@ public sealed class ClaudeUsagePopup : BarPopup
         _note.Margin = new Thickness(0, 16, 0, 0);
         root.Children.Add(_note);
         // The signing in happens there, between the user and Claude Code: PearUI only opens the terminal.
-        _signIn = new Button { Content = "Open Claude in a Terminal", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) };
+        _signIn = new Button { Content = Loc.T("Sign In to Claude Code"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) };
         _signIn.SetResourceReference(StyleProperty, "AccentButton");
         _signIn.Click += (_, _) => { CloseMenu(); RunClaude(); };
         root.Children.Add(_signIn);
@@ -220,9 +220,9 @@ public sealed class ClaudeUsagePopup : BarPopup
 
         _note.Text = usage.State switch
         {
-            UsageState.NotSignedIn => Loc.T("Claude Code isn't signed in on this PC, so the limits can't be read. Run claude in a terminal and type /login."),
-            UsageState.SignInExpired => Loc.T("Claude Code's sign-in has run out. Run claude in a terminal to renew it."),
-            UsageState.Refused => Loc.T("Anthropic didn't accept Claude Code's sign-in. Run claude in a terminal and type /login."),
+            UsageState.NotSignedIn => Loc.T("Claude Code isn't signed in on this PC, so the limits can't be read. The Claude app's own sign-in is a separate one."),
+            UsageState.SignInExpired => Loc.T("Claude Code's sign-in has run out. The Claude app's own sign-in is a separate one."),
+            UsageState.Refused => Loc.T("Anthropic didn't accept Claude Code's sign-in. Sign in again."),
             UsageState.RateLimited => Loc.T("Anthropic asked to wait a while before the next check."),
             UsageState.Offline => Loc.T("Anthropic couldn't be reached."),
             UsageState.Unreadable => Loc.T("Anthropic's answer wasn't understood."),
@@ -242,7 +242,7 @@ public sealed class ClaudeUsagePopup : BarPopup
         try
         {
             await Terminal.ShellCatalog.LookAsync();
-            Terminal.TerminalWindow.RunLine(Terminal.ShellCatalog.Default(), "claude");
+            Terminal.TerminalWindow.RunLine(Terminal.ShellCatalog.Default(), "claude auth login");
         }
         catch (Exception ex) { ErrorLog.Note(ex); Launch.Terminal(); }
     }

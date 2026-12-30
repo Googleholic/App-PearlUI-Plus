@@ -67,6 +67,8 @@ PearlUI+ changes are listed first. Below them is the changelog of the original P
 - **Activity Monitor's Quit only asks**; Force Quit never ends a part of Windows or PearlUI+.
 
 ### Fixed
+- **Switches slide** to the other side instead of jumping, also on pages that are drawn again when one is used.
+- **Claude usage: the button starts Claude Code's sign-in itself**, and the card says that the Claude app's sign-in is a separate one.
 - **Window buttons stay in place.** They are centred on the app's own close button, which the app is asked for, also in Windows Terminal, File Explorer and other apps that answer in an inner window. They no longer jump when a window is resized. New windows get them at once; Notepad could keep Windows' own until it was used.
 - **Window buttons do what Windows' own do:** the window menu on a right-click or Alt+Space is there again, the bar beside them can be dragged and double-clicked, and a close button that an app has switched off stays off.- **An update without a checksum is refused**, it is checked again just before it runs, and a download that stops no longer hangs.
 - **Installers no longer carry the path of the folder they were built in.**
