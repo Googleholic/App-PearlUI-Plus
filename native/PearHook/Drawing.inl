@@ -321,20 +321,21 @@ void Paint(Lights* L, int x, int y)
     LONG_PTR st = GetWindowLongPtrW(L->owner, GWL_STYLE);
     bool active = L->active;
     bool dark = (L->bgR * 3 + L->bgG * 6 + L->bgB) / 10 < 110;
-    bool can[3] = { true, (st & WS_MINIMIZEBOX) != 0, (st & WS_MAXIMIZEBOX) != 0 };
+    bool can[3] = { !L->closeOff, (st & WS_MINIMIZEBOX) != 0, (st & WS_MAXIMIZEBOX) != 0 };
+    bool alone = OnlyClose(L->owner);
 
     static const Rgb live[3]  = { { 255, 95, 87 }, { 254, 188, 46 }, { 40, 200, 64 } };
     static const Rgb glyph[3] = { { 77, 0, 0 }, { 153, 87, 0 }, { 0, 101, 0 } };
 
     float r = Dot * m.s / 2;
-    for (int b = 0; b < 3; ++b)
+    for (int b = 0; b < (alone ? 1 : 3); ++b)
     {
         float cx = m.firstX + r + Slot(m, b) * (Dot + Gap) * m.s;
         Rgb fill = live[b];
-        if (!active || !can[b])
+        if ((!active && !L->groupHover) || !can[b])   // like macOS: the pointer brings the colours of a window in the background
             fill = dark ? Rgb{ 90, 90, 90 } : Rgb{ 198, 198, 198 };   // inactive or unavailable: grey, as on macOS
         if (L->down == b) { fill.r *= 0.78f; fill.g *= 0.78f; fill.b *= 0.78f; }
-        bool symbol = L->groupHover && can[b] && active;
+        bool symbol = L->groupHover && can[b];
 
         int x0 = (int)(cx - r - 2), x1 = (int)(cx + r + 3), y0 = (int)(m.cy - r - 2), y1 = (int)(m.cy + r + 3);
         for (int j = y0 < 0 ? 0 : y0; j < y1 && j < m.h; ++j)
@@ -514,6 +515,8 @@ void Reposition(Lights* L, bool resample = false)
         // their toolbar buttons sit right against the three, so they keep the narrower standard strip.)
         if (L->kind == 2 && L->windowsFrame) L->btnW = 140;
     }
+
+    if (!L->sysStripped) L->closeOff = CloseIsOff(L->owner);
 
     // Keep the measured side while WS_SYSMENU is removed, since DWM may then report no caption buttons.
     if (!L->sysStripped)

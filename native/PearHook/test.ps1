@@ -20,3 +20,11 @@ if ($LASTEXITCODE -ne 0) { throw 'Compiling the PearHook tests failed.' }
 
 & $exe (Join-Path $here 'tests\fixtures')
 if ($LASTEXITCODE -ne 0) { throw 'PearHook tests failed.' }
+
+# The buttons themselves: the real DLL, with a settings block of its own, on windows of a small program.
+& (Join-Path $here 'build.ps1') -OutDir $out -Test
+$buttons = Join-Path $out 'SnippingTool.exe'
+cmd /c "`"$vcvars`" >nul && cl /nologo /utf-8 /EHsc /W4 /WX /DUNICODE /D_UNICODE /Fo`"$out\\`" /Fe`"$buttons`" `"$here\tests\ButtonsTests.cpp`" user32.lib"
+if ($LASTEXITCODE -ne 0) { throw 'Compiling the button tests failed.' }
+& $buttons (Join-Path $out 'PearHook64.dll')
+if ($LASTEXITCODE -ne 0) { throw 'Button tests failed.' }

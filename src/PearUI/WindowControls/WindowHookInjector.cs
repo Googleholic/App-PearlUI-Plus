@@ -32,8 +32,8 @@ public sealed class WindowHookInjector : IDisposable
     private const string LightsProp = "PearUI.Lights";
     private const string NewWindowProp = "PearUI.NewWindow";   // keep equal to the one in native/PearHook/PearHook.cpp (Attach)
     private const string AnimateMessage = "PearUI.WindowControls.Animate";   // PEAR_ANIMATE_MSG
-    private const string OverlayTitle = "PearUI Window Buttons v23 fork3";   // keep equal to PEAR_OVERLAY_TITLE in native/PearHook/Shared.h
-    private const int BlockSize = 1056, AnimHwndOffset = 1048, BlockVersion = 3, ExcludedChars = 512;
+    private const string OverlayTitle = "PearUI Window Buttons v24 fork4";   // keep equal to PEAR_OVERLAY_TITLE in native/PearHook/Shared.h
+    private const int BlockSize = 1056, FlagsOffset = 1044, AnimHwndOffset = 1048, BlockVersion = 3, ExcludedChars = 512;
     private const int WH_GETMESSAGE = 3;
 
     private readonly IntPtr _module;
@@ -106,7 +106,8 @@ public sealed class WindowHookInjector : IDisposable
         dispatcher.BeginInvoke(() =>
         {
             if (!Win32.IsWindow(target)) return;
-            if (button == 0) WindowAnimator.Close(target);
+            if (button == 2) Zones.ZoomMenu.Show(target);
+            else if (button == 0) WindowAnimator.Close(target);
             else WindowAnimator.Minimize(target);
         });
         return new IntPtr(1);
@@ -186,6 +187,7 @@ public sealed class WindowHookInjector : IDisposable
         _block.WriteArray(20, chars, 0, ExcludedChars);
         _block.Write(12, s.WindowControlsPosition switch { "Left" => 0, "Right" => 1, _ => 2 });
         if (_animSource != null) _block.Write(AnimHwndOffset, (ulong)_animSource.Handle.ToInt64());
+        _block.Write(FlagsOffset, (s.WindowControlsDialogs ? 1 : 0) | (s.ZoomMenu ? 2 : 0));   // PEAR_FLAG_… in Shared.h
         _block.Write(8, 1);
 
         if (!_on)

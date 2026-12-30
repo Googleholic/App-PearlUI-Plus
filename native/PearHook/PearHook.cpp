@@ -100,6 +100,7 @@ struct Lights
     bool  wasCloaked;  // the window has been cloaked since we first saw it
     ULONGLONG born;    // GetTickCount64() when the strip was made
     ULONGLONG cloakedSince; // GetTickCount64() when the window was first seen cloaked (while holding)
+    bool  closeOff;    // the app has switched its close button off (a question that has to be answered)
     volatile LONG asked; // 1 = the watchdog has asked this window's own thread to look again (MsgLook) and it has not done so yet
 };
 
@@ -113,7 +114,8 @@ HANDLE g_watchdog;
 SRWLOCK g_lock = SRWLOCK_INIT;
 Lights g_slots[MaxWindows];
 const UINT_PTR SubclassId = 0x50454152; // 'PEAR'
-const UINT_PTR TimerResample = 1;
+const UINT_PTR TimerResample = 1, TimerZoomMenu = 2;
+const UINT ZoomMenuMs = 450;
 const UINT MsgLook = WM_APP + 1;       // to our own strip only, from the watchdog: the title bar looks different. wParam 1 = measure everything again
 
 // ---------------------------------------------------------------- tiny helpers
@@ -156,6 +158,8 @@ bool OpenBlock()
 PearBlock* Block() { return (PearBlock*)ReadPointerAcquire((PVOID volatile*)&g_block); }
 
 bool Enabled() { PearBlock* b = Block(); return b && b->enabled && !g_ownerGone; }
+
+bool Flag(DWORD flag) { PearBlock* b = Block(); return b && (b->flags & flag); }
 
 // ---------------------------------------------------------------- is this process one we may touch?
 void ProcessNames(wchar_t* path, wchar_t* name)
@@ -220,6 +224,28 @@ bool ProcessAllowed()
 }
 
 // ---------------------------------------------------------------- which windows get buttons
+// A dialog: a window that belongs to another, with a title bar Windows draws and a close button. An owned window that draws its own bar, or
+// has no close button, keeps what it has.
+bool IsDialogWithButtons(HWND h, LONG_PTR st)
+{
+    if (!Flag(PEAR_FLAG_DIALOGS) || (st & WS_CAPTION) != WS_CAPTION) return false;
+    if (!(st & WS_SYSMENU) && !GetPropW(h, PEAR_LIGHTS_PROP)) return false;   // with our buttons on it, it is us who took WS_SYSMENU away
+    POINT origin = { 0, 0 };
+    RECT r;
+    return ClientToScreen(h, &origin) && GetWindowRect(h, &r) && origin.y - r.top >= (int)(20 * GetDpiForWindow(h) / 96);
+}
+
+// Neither minimise nor maximise: Windows shows such a window with only a close button, and so do we.
+bool OnlyClose(HWND h) { return !(GetWindowLongPtrW(h, GWL_STYLE) & (WS_MINIMIZEBOX | WS_MAXIMIZEBOX)); }
+
+bool CloseIsOff(HWND h)
+{
+    if (GetClassLongPtrW(h, GCL_STYLE) & CS_NOCLOSE) return true;
+    HMENU menu = GetSystemMenu(h, FALSE);
+    UINT state = menu ? GetMenuState(menu, SC_CLOSE, MF_BYCOMMAND) : 0;
+    return state != (UINT)-1 && (state & (MF_GRAYED | MF_DISABLED));
+}
+
 bool Qualifies(HWND h)
 {
     if (!IsWindow(h) || !IsWindowVisible(h)) return false;
@@ -228,7 +254,8 @@ bool Qualifies(HWND h)
     if (ex & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)) return false;
     // A normal title bar, or an app that draws its own but keeps a resizable frame (Chrome, VS Code…).
     if ((st & WS_CAPTION) != WS_CAPTION && !(st & WS_THICKFRAME)) return false;
-    if (GetWindow(h, GW_OWNER)) return false;  // dialogs and pop-ups keep the title bar they have
+    bool dialog = GetWindow(h, GW_OWNER) != nullptr;
+    if (dialog && !IsDialogWithButtons(h, st)) return false;
 
     wchar_t cls[64];
     if (GetClassNameW(h, cls, 64))
@@ -243,7 +270,7 @@ bool Qualifies(HWND h)
     RECT r;
     GetWindowRect(h, &r);
     float s = (float)GetDpiForWindow(h) / 96.0f;
-    if ((r.right - r.left) < 220 * s || (r.bottom - r.top) < 80 * s) return false;
+    if ((r.right - r.left) < (dialog ? 140 : 220) * s || (r.bottom - r.top) < 80 * s) return false;
 
     // Full-screen windows (video players, a browser in F11) are none of our business; a maximised window is not full-screen.
     if (!IsZoomed(h))
@@ -263,7 +290,8 @@ int ButtonAt(Lights* L, int mx, int my)
 {
     Layout m = LayoutFor(L);
     float r = Dot * m.s / 2;
-    for (int b = 0; b < 3; ++b)
+    int count = OnlyClose(L->owner) ? 1 : 3;
+    for (int b = 0; b < count; ++b)
     {
         float dx = mx - (m.firstX + r + Slot(m, b) * (Dot + Gap) * m.s), dy = my - m.cy;
         if (dx * dx + dy * dy <= (r + 2 * m.s) * (r + 2 * m.s)) return b;
@@ -292,11 +320,43 @@ bool AskPearToAnimate(HWND owner, int button)
 
 void Press(Lights* L, int button)
 {
+    if (!IsWindowEnabled(L->owner))
+    {   // a dialog of this window is waiting: show that one, as Windows does
+        HWND waiting = GetLastActivePopup(L->owner);
+        MessageBeep(MB_OK);
+        if (waiting && waiting != L->owner) SetForegroundWindow(waiting);
+        return;
+    }
+    if (button == 0 && L->closeOff) return;
     // WM_SYSCOMMAND would need the window's system menu, which we take away on windows with a normal title bar.
     LONG_PTR st = GetWindowLongPtrW(L->owner, GWL_STYLE);
     if (button == 0) { if (!AskPearToAnimate(L->owner, 0)) PostMessageW(L->owner, WM_CLOSE, 0, 0); }
     else if (button == 1 && (st & WS_MINIMIZEBOX)) { if (!AskPearToAnimate(L->owner, 1)) ShowWindow(L->owner, SW_MINIMIZE); }
     else if (button == 2 && (st & WS_MAXIMIZEBOX)) ShowWindow(L->owner, IsZoomed(L->owner) ? SW_RESTORE : SW_MAXIMIZE);
+}
+
+// The window's own menu (Restore, Move, Size, Close and what the app added). Taking WS_SYSMENU off a window also takes away its right-click
+// on the title bar and Alt+Space, so they are brought back here.
+void ShowSystemMenu(Lights* L, int x, int y)
+{
+    HWND owner = L->owner;
+    if (!IsWindowEnabled(owner)) return;
+    LONG_PTR st = GetWindowLongPtrW(owner, GWL_STYLE);
+    if (L->sysStripped) SetWindowLongPtrW(owner, GWL_STYLE, st | WS_SYSMENU);
+    HMENU menu = GetSystemMenu(owner, FALSE);
+    if (L->sysStripped) SetWindowLongPtrW(owner, GWL_STYLE, st);
+    if (!menu) return;
+    bool zoomed = IsZoomed(owner);
+    auto allow = [&](UINT id, bool on) { EnableMenuItem(menu, id, MF_BYCOMMAND | (on ? MF_ENABLED : MF_GRAYED)); };
+    allow(SC_RESTORE, zoomed);
+    allow(SC_MOVE, !zoomed);
+    allow(SC_SIZE, !zoomed && (st & WS_THICKFRAME));
+    allow(SC_MINIMIZE, (st & WS_MINIMIZEBOX) != 0);
+    allow(SC_MAXIMIZE, !zoomed && (st & WS_MAXIMIZEBOX));
+    SetMenuDefaultItem(menu, SC_CLOSE, FALSE);
+    SetForegroundWindow(owner);
+    UINT picked = (UINT)TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, x, y, 0, owner, nullptr);
+    if (picked && IsWindow(owner)) PostMessageW(owner, WM_SYSCOMMAND, picked, 0);
 }
 
 LRESULT CALLBACK OverlayProc(HWND h, UINT msg, WPARAM w, LPARAM l)
@@ -316,6 +376,12 @@ LRESULT CALLBACK OverlayProc(HWND h, UINT msg, WPARAM w, LPARAM l)
         RECT r; GetWindowRect(h, &r);
         Paint(L, r.left, r.top);
     };
+    // Resting on the zoom button brings up PearUI's menu of places for the window.
+    auto watchZoom = [&] {
+        if (L->hover == 2 && L->down < 0 && Flag(PEAR_FLAG_ZOOM_MENU) && IsWindowEnabled(L->owner) &&
+            (GetWindowLongPtrW(L->owner, GWL_STYLE) & WS_MAXIMIZEBOX)) SetTimer(h, TimerZoomMenu, ZoomMenuMs, nullptr);
+        else KillTimer(h, TimerZoomMenu);
+    };
     switch (msg)
     {
     case WM_MOUSEACTIVATE: return MA_NOACTIVATE;   // clicking a button must not take the focus from the app
@@ -328,17 +394,30 @@ LRESULT CALLBACK OverlayProc(HWND h, UINT msg, WPARAM w, LPARAM l)
             TrackMouseEvent(&t);
             L->groupHover = true;
             L->hover = b;
+            watchZoom();
             repaint();
         }
-        else if (b != L->hover) { L->hover = b; repaint(); }
+        else if (b != L->hover) { L->hover = b; watchZoom(); repaint(); }
         return 0;
     }
     case WM_MOUSELEAVE:
         L->groupHover = false; L->hover = -1;
+        watchZoom();
         repaint();
         return 0;
     case WM_LBUTTONDOWN:
+    case WM_LBUTTONDBLCLK:
         L->down = ButtonAt(L, (short)LOWORD(l), (short)HIWORD(l));
+        watchZoom();
+        if (L->down < 0)
+        {   // beside the buttons the strip is title bar like the rest: drag it, or double-click to maximise
+            POINT p = { (short)LOWORD(l), (short)HIWORD(l) };
+            ClientToScreen(h, &p);
+            HWND to = IsWindowEnabled(L->owner) ? L->owner : GetLastActivePopup(L->owner);
+            SetForegroundWindow(to);
+            if (to == L->owner) PostMessageW(to, msg == WM_LBUTTONDOWN ? WM_NCLBUTTONDOWN : WM_NCLBUTTONDBLCLK, HTCAPTION, MAKELPARAM(p.x, p.y));
+            return 0;
+        }
         SetCapture(h);
         repaint();
         return 0;
@@ -351,7 +430,15 @@ LRESULT CALLBACK OverlayProc(HWND h, UINT msg, WPARAM w, LPARAM l)
         if (down >= 0 && down == ButtonAt(L, (short)LOWORD(l), (short)HIWORD(l))) Press(L, down);
         return 0;
     }
+    case WM_RBUTTONUP:
+    {
+        POINT p = { (short)LOWORD(l), (short)HIWORD(l) };
+        ClientToScreen(h, &p);
+        ShowSystemMenu(L, p.x, p.y);
+        return 0;
+    }
     case WM_TIMER:
+        if (w == TimerZoomMenu) { KillTimer(h, TimerZoomMenu); if (L->hover == 2) AskPearToAnimate(L->owner, 2); return 0; }
         if (w == TimerResample) { KillTimer(h, TimerResample); L->extra = 0; L->minW = 0; Reposition(L, true); }
         return 0;
     case MsgLook:
@@ -373,6 +460,7 @@ bool EnsureClass()
 {
     if (g_class) return true;
     WNDCLASSEXW wc = { sizeof(wc) };
+    wc.style = CS_DBLCLKS;
     wc.lpfnWndProc = OverlayProc;
     wc.hInstance = g_inst;
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
@@ -409,7 +497,21 @@ LRESULT CALLBACK OwnerProc(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR, DWORD
     if (g_detachMsg && msg == g_detachMsg) { DetachWindow(L); return 0; }
     if (msg == WM_NCDESTROY) { DetachWindow(L); return DefSubclassProc(h, msg, w, l); }
 
+    if (L->sysStripped)
+    {
+        const UINT popupSystemMenu = 0x0313;   // the taskbar and other shells ask for the menu with this
+        if ((msg == WM_NCRBUTTONUP && w == HTCAPTION) || msg == popupSystemMenu) { ShowSystemMenu(L, (short)LOWORD(l), (short)HIWORD(l)); return 0; }
+        if (msg == WM_SYSCOMMAND && (w & 0xFFF0) == SC_KEYMENU && l == L' ')
+        {
+            POINT p = { 0, 0 };
+            ClientToScreen(h, &p);
+            ShowSystemMenu(L, p.x, p.y);
+            return 0;
+        }
+    }
+
     LRESULT r = DefSubclassProc(h, msg, w, l);
+    if (L->owner != h) return r;   // the app closed the window while it handled this
     switch (msg)
     {
     case WM_WINDOWPOSCHANGED:

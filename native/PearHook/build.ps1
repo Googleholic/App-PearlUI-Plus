@@ -8,7 +8,7 @@
 #
 # The DLL is built without the C runtime (/NODEFAULTLIB): a small, plain DLL that only uses Windows' own libraries.
 
-param([string]$OutDir)
+param([string]$OutDir, [switch]$Test)   # -Test: a DLL that reads the settings block of the tests
 
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -25,9 +25,10 @@ $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
 $obj = Join-Path $OutDir 'obj'
 New-Item -ItemType Directory -Force $obj | Out-Null
 
+$define = if ($Test) { '/DPEAR_BLOCK_NAME=L\"Local\\PearUI.WindowControls.test\"' } else { '' }
 # /O2 /GS- /Gy: small and fast, no stack-cookie calls into the runtime. /Brepro: the same source gives the same bytes.
 $compile = @"
-"$vcvars" >nul && rc /nologo /fo "$obj\PearHook.res" "$here\PearHook.rc" && cl /nologo /utf-8 /LD /O2 /GS- /Gy /W4 /WX /EHs-c- /GR- /Zl /DUNICODE /D_UNICODE /Fo"$obj\\" /Fe"$OutDir\PearHook64.dll" "$here\PearHook.cpp" "$obj\PearHook.res" /link /NODEFAULTLIB kernel32.lib user32.lib gdi32.lib dwmapi.lib comctl32.lib advapi32.lib /ENTRY:DllMain /DYNAMICBASE /NXCOMPAT /Brepro /OPT:REF /OPT:ICF
+"$vcvars" >nul && rc /nologo /fo "$obj\PearHook.res" "$here\PearHook.rc" && cl /nologo /utf-8 /LD /O2 /GS- /Gy /W4 /WX /EHs-c- /GR- /Zl /DUNICODE /D_UNICODE $define /Fo"$obj\\" /Fe"$OutDir\PearHook64.dll" "$here\PearHook.cpp" "$obj\PearHook.res" /link /NODEFAULTLIB kernel32.lib user32.lib gdi32.lib dwmapi.lib comctl32.lib advapi32.lib /ENTRY:DllMain /DYNAMICBASE /NXCOMPAT /Brepro /OPT:REF /OPT:ICF
 "@
 cmd /c $compile
 if ($LASTEXITCODE -ne 0) { throw 'Compiling PearHook failed.' }
