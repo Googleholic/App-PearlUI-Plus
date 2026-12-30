@@ -556,6 +556,10 @@ void Reposition(Lights* L, bool resample = false)
         POINT origin = { 0, 0 };
         ClientToScreen(L->owner, &origin);
         float sc1 = (float)GetDpiForWindow(L->owner) / 96.0f;
+        // A classic menu row (Lightroom, Notepad++) is part of the frame too, so the client area starts under it: the bar ends where that row begins.
+        MENUBARINFO menu = { sizeof(menu) };
+        if (GetMenu(L->owner) && GetMenuBarInfo(L->owner, OBJID_MENU, 0, &menu) && menu.rcBar.bottom > menu.rcBar.top &&
+            menu.rcBar.top > fb.top && menu.rcBar.top < origin.y) origin.y = menu.rcBar.top;
         int cap = origin.y - fb.top, hi = (int)(48 * sc1);
         L->capH = cap < 0 ? 0 : (cap > hi ? hi : cap);
     }

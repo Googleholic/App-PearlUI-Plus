@@ -67,6 +67,8 @@ PearlUI+ changes are listed first. Below them is the changelog of the original P
 - **Activity Monitor's Quit only asks**; Force Quit never ends a part of Windows or PearlUI+.
 
 ### Fixed
+- **Dragging a window over the snap zones is smooth**, also on a very wide display: the zones are drawn by the graphics card, follow the pointer with every picture, and are ready before the first drag.
+- **Window buttons sit in the middle of the title bar** in apps with a classic menu row under it, such as Lightroom and Notepad++. They were too low.
 - **No update window in a copy built from source:** it offered the original PearUI's releases after every start. Check for Updates still looks when you ask.
 - **Switches slide** to the other side instead of jumping, also on pages that are drawn again when one is used.
 - **Claude usage: the button starts Claude Code's sign-in itself**, and the card says that the Claude app's sign-in is a separate one.

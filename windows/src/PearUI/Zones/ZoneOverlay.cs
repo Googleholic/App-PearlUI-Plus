@@ -7,43 +7,57 @@ using PearUI.Shell;
 
 namespace PearUI.Zones;
 
-/// <summary>The zones of one display as sheets of glass, under the window that is being dragged. Clicks go through it.</summary>
+/// <summary>
+/// The zones of one display as sheets of glass, under the window that is being dragged. Not a layered window: as large as the display, that
+/// would be copied from the graphics card and back for every step of a fade, and the drag would stutter.
+/// </summary>
 internal sealed class ZoneOverlay : OverlayWindow
 {
-    private const long ClickThrough = 0x20;
     private readonly Canvas _canvas = new();
     private readonly List<(Border Sheet, Border Light)> _sheets = new();
     private string _shown;
     private bool _leaving;
 
-    public ZoneOverlay() : base(SurfaceKind.Transparent, noActivate: true)
+    public ZoneOverlay() : base(SurfaceKind.Clear, noActivate: true)
     {
+        GlassBehind = true;
         Topmost = false;
         WrapContent = false;
         Content = _canvas;
         Opacity = 0;
     }
 
+    private static string Name(SnapZones.Screen screen, ZoneLayout layout) =>
+        screen.Id + "|" + screen.Work + "|" + layout.Id + "|" + layout.Gap + "|" + string.Join(";", layout.Zones);
+
+    /// <summary>Makes the window and its sheets before they are needed, so that the first drag does not wait for them.</summary>
+    public void Prepare(SnapZones.Screen screen, ZoneLayout layout)
+    {
+        new System.Windows.Interop.WindowInteropHelper(this).EnsureHandle();
+        if (IsVisible || Name(screen, layout) == _shown) return;
+        Fill(screen, layout);
+        _shown = Name(screen, layout);
+    }
+
     public void Over(SnapZones.Screen screen, ZoneLayout layout, List<int> chosen, IntPtr dragged)
     {
-        string what = screen.Id + "|" + screen.Work + "|" + layout.Id + "|" + layout.Gap + "|" + string.Join(";", layout.Zones);
+        string what = Name(screen, layout);
         if (what != _shown || !IsVisible || _leaving)
         {
             _leaving = false;
             if (what != _shown) Fill(screen, layout);
             _shown = what;
             if (!IsVisible) Show();
-            Win32.AddExStyle(Handle, ClickThrough);
             // Right under the window in hand, over all others.
             Win32.SetWindowPos(Handle, dragged, screen.Work.X, screen.Work.Y, screen.Work.W, screen.Work.H, Win32.SWP_NOACTIVATE | Win32.SWP_SHOWWINDOW);
-            BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(110)));
+            BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(80)));
         }
         for (int i = 0; i < _sheets.Count; i++)
         {
             double to = chosen.Contains(i) ? 1 : 0;
             if ((double)_sheets[i].Light.Tag == to) continue;
             _sheets[i].Light.Tag = to;
-            _sheets[i].Light.BeginAnimation(OpacityProperty, new DoubleAnimation(to, TimeSpan.FromMilliseconds(90)));
+            _sheets[i].Light.BeginAnimation(OpacityProperty, new DoubleAnimation(to, TimeSpan.FromMilliseconds(60)));
         }
     }
 

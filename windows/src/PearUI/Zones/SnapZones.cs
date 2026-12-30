@@ -22,7 +22,7 @@ internal static class SnapZones
     private static AppSettings S => SettingsStore.Current;
     private static readonly Win32.WinEventDelegate Proc = OnEvent;   // kept alive for as long as the hook is there
     private static IntPtr _hook;
-    private static DispatcherTimer _look;
+    private static bool _looking;
     private static ZoneOverlay _overlay;
     private static bool _fancyZones;
 
@@ -38,8 +38,6 @@ internal static class SnapZones
 
     public static void Start()
     {
-        _look = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(16) };
-        _look.Tick += (_, _) => Look();
         SettingsStore.Changed += () => System.Windows.Application.Current?.Dispatcher.BeginInvoke(Apply);
         Apply();
     }
@@ -57,6 +55,23 @@ internal static class SnapZones
         if (!S.SnapZones) { Stop(); return; }
         _hook = Win32.SetWinEventHook(MoveStart, MoveEnd, IntPtr.Zero, Proc, 0, 0, Win32.WINEVENT_OUTOFCONTEXT | Win32.WINEVENT_SKIPOWNPROCESS);
         LookForFancyZones();
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(Prepare, DispatcherPriority.ApplicationIdle);
+    }
+
+    private static void Prepare()
+    {
+        if (_hook == IntPtr.Zero || _window != IntPtr.Zero) return;
+        Win32.GetCursorPos(out var p);
+        var screens = Screens();
+        if ((screens.FirstOrDefault(s => s.Bounds.Contains(p.X, p.Y)) ?? screens.FirstOrDefault()) is { } screen) (_overlay ??= new ZoneOverlay()).Prepare(screen, LayoutOf(screen));
+    }
+
+    /// <summary>With every picture the display draws, and only during a drag: a timer comes later than the pointer.</summary>
+    private static void Follow(bool on)
+    {
+        if (on == _looking) return;
+        _looking = on;
+        if (on) System.Windows.Media.CompositionTarget.Rendering += Look; else System.Windows.Media.CompositionTarget.Rendering -= Look;
     }
 
     // ---------- layouts
@@ -128,11 +143,11 @@ internal static class SnapZones
         _from = Rect(Win32.GetFrameBounds(hwnd));
         _screens = Screens();
         foreach (var gone in Before.Keys.Where(h => !Win32.IsWindow(h)).ToList()) Before.Remove(gone);
-        _look.Start();
+        Follow(true);
         return true;
     }
 
-    private static void Look()
+    private static void Look(object sender, EventArgs e)
     {
         if (_window == IntPtr.Zero || !Win32.IsWindow(_window)) { End(); return; }
         Win32.GetCursorPos(out var p);
@@ -187,7 +202,7 @@ internal static class SnapZones
 
     private static void End()
     {
-        _look?.Stop();
+        Follow(false);
         _window = IntPtr.Zero;
         _over = default;
         _overlay?.Leave();
@@ -199,7 +214,7 @@ internal static class SnapZones
     public static bool Dragging(IntPtr hwnd, Win32.POINT p)
     {
         if (!S.SnapZones) return false;
-        if (_window != hwnd) { if (!Begin(hwnd)) return false; _look.Stop(); }
+        if (_window != hwnd) { if (!Begin(hwnd)) return false; Follow(false); }
         return Over(p.X, p.Y, KeyDown);
     }
 

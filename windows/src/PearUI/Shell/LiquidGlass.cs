@@ -60,7 +60,7 @@ public static class LiquidGlass
     {
         if (!Available || PresentationSource.FromVisual(el) is not HwndSource src || src.Handle == IntPtr.Zero) return;
         // Only see-through (layered) windows: in a window with its own acrylic the glass behind it would never be seen.
-        if (!src.UsesPerPixelOpacity) return;
+        if (!src.UsesPerPixelOpacity && src.RootVisual is not OverlayWindow { GlassBehind: true }) return;
         try
         {
             if (!Surfaces.TryGetValue(src.Handle, out var s)) Surfaces[src.Handle] = s = new Surface(src, () => Surfaces.Remove(src.Handle));

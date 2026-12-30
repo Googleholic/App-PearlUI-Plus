@@ -38,6 +38,8 @@ public class OverlayWindow : Window
     /// <summary>The surface is <see cref="LiquidGlass"/>: a transparent window with a piece of rounded glass behind it.</summary>
     public bool IsLiquid { get; }
     public bool NoActivate { get; set; }
+    /// <summary>A <see cref="SurfaceKind.Clear"/> window whose elements may still be <see cref="LiquidGlass"/>.</summary>
+    public bool GlassBehind { get; protected init; }
     /// <summary>Hidden from the taskbar and Alt+Tab (right for popups and bars). Off for ordinary windows such as Settings.</summary>
     public bool ToolWindow { get; set; } = true;
     /// <summary>Wrap the XAML content in a themed surface (background / corners). Off for Dock & backdrops.</summary>
