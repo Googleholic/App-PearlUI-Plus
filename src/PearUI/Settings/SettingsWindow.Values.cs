@@ -39,6 +39,7 @@ public partial class SettingsWindow
         MacContextMenuBox.IsChecked = S.MacContextMenu;
         ReplaceStartMenu.IsChecked = S.ReplaceStartMenu;
         AutoCheckUpdates.IsChecked = S.AutoCheckUpdates;
+        if (!Updater.CanSelfUpdate) AutoCheckUpdates.Visibility = Visibility.Collapsed;   // fork: a copy built from source only looks when asked
         UpdateStatus.Text = S.LastUpdateCheck > DateTime.MinValue ? Loc.F("Last checked {0}", S.LastUpdateCheck.ToLocalTime().ToString("g")) : "";
         ThemeBox.SelectedIndex = S.Theme switch { "Light" => 1, "Dark" => 2, _ => 0 };
         EfficiencyModeBox.SelectedIndex = S.EfficiencyMode switch { "On" => 1, "Off" => 2, _ => 0 };

@@ -93,7 +93,7 @@ public partial class App
         if (PackageIdentity.IsPackaged)
             return manual ? Loc.F("PearUI ({0}) is updated by the Microsoft Store.", ForkVersion.Text(Updater.Current)) : "";
         var s = SettingsStore.Current;
-        if (!manual && !s.AutoCheckUpdates) return "";
+        if (!manual && (!s.AutoCheckUpdates || !Updater.CanSelfUpdate)) return "";   // fork: a copy built from source only looks when asked
         try
         {
             var release = await Updater.CheckAsync();
