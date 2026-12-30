@@ -213,6 +213,7 @@ public partial class DockWindow
         }
         NameTipText.Text = hovered.Kind is Kind.AllApps or Kind.MissionControl or Kind.Downloads or Kind.Trash ? Loc.T(hovered.Name) : hovered.Name;
         if (_dropHot != null && _dropHot == hovered) UpdateTooltipFor(hovered); // "Move to Recycle Bin" etc.
+        LevelInTip(hovered);
         NameTip.Visibility = Visibility.Visible;
         NameTip.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var sz = NameTip.DesiredSize;

@@ -214,6 +214,8 @@ public partial class App : Application
         Guard("vpn", MenuBar.Vpn.VpnService.Instance.Start);
         Guard("oled care", Shell.OledCare.Start);
         Guard("tools", Tools.ToolHost.Start);
+        Guard("focus timer", Actions.FocusTimer.Start);
+        Guard("light and dark schedule", LookSchedule.Start);
         Guard("rules and alerts", Automation.AutomationHost.Start);
 
         // The High priority above is for sign-in only: once everything has loaded, go back to Normal, as Explorer runs.

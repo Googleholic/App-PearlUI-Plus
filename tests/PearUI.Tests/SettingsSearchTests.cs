@@ -37,6 +37,7 @@ public class SettingsSearchTests
         public bool DockBadges { get; set; } = true;
         public bool DockMinimizedWindows { get; set; } = true;
         public bool DockShowMissionControl { get; set; }
+        public bool DockVolumeWheel { get; set; } = true;
         public string Pinned { get; set; } = "";
     }
 

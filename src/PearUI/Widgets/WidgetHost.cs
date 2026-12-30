@@ -300,7 +300,7 @@ public sealed class WidgetHost
         {
             var w = _windows.FirstOrDefault(x => x.Placement.Id == p.Id);
             if (w != null) { Place(w); continue; }
-            var body = Create(p.Kind, p.Size);
+            var body = Create(p.Kind, p.Size, p.Id);
             if (body == null) continue;
             w = new WidgetWindow(p, body);
             new WindowInteropHelper(w).EnsureHandle(); // glass, styles and the bottom-keeping hook, before anything is drawn
@@ -315,7 +315,7 @@ public sealed class WidgetHost
         LookSoon();
     }
 
-    private static WidgetContent Create(string kind, string size) => kind switch
+    private static WidgetContent Create(string kind, string size, string id) => kind switch
     {
         "Clock" => new ClockWidget(size),
         "Calendar" => new CalendarWidget(size),
@@ -330,6 +330,10 @@ public sealed class WidgetHost
         "Weather" => new WeatherWidget(size),
         "Server" => new ServerWidget(size),
         "Duet" => new DuetWidget(size),
+        "Notes" => new NotesWidget(size, id),
+        "Photos" => new PhotosWidget(size),
+        "Calculator" => new CalculatorWidget(size),
+        "Window" => new PinnedWindowWidget(size, id),
         _ => null,
     };
 

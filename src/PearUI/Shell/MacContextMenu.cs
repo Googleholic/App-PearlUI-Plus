@@ -305,7 +305,7 @@ public sealed class MacContextMenu : IDisposable
         foreach (var kind in Widgets.WidgetLayout.Kinds)
         {
             string k = kind;
-            string name = k switch { "Stats" => "System Stats", "Year" => "Year Progress", "SpeedTest" => "Speed Test", _ => k };
+            string name = k switch { "Stats" => "System Stats", "Year" => "Year Progress", "SpeedTest" => "Speed Test", "Window" => "Pinned Window", _ => k };
             list.Add(Item(name, () => AddWidget(k)));
         }
         return list;

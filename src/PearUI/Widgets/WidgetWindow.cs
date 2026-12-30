@@ -70,7 +70,7 @@ internal sealed class WidgetWindow : OverlayWindow
         Focusable = false;
         if (body.TakesTyping)
         {
-            NoActivate = false;        // a click in it may take the keyboard; showing it still doesn't
+            NoActivate = body.FocusInText;        // a click in it may take the keyboard; showing it still doesn't
             if (Kind == SurfaceKind.Clear && body.Root is System.Windows.Controls.Panel panel) panel.SetResourceReference(System.Windows.Controls.Panel.BackgroundProperty, "Brush.PopupBackground");
         }
         SizeToContent = SizeToContent.Manual;

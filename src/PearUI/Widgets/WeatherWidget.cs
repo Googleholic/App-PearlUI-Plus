@@ -46,20 +46,22 @@ internal static class WeatherService
     public static WeatherReport Cached(string city, bool fahrenheit) =>
         _cached is { } c && c.City.Equals(city, StringComparison.OrdinalIgnoreCase) && c.F == fahrenheit ? c.Report : null;
 
+    /// <summary>Where a city is; asked once while PearUI runs. KeyNotFoundException when the service doesn't know it.</summary>
+    public static async Task<(string Place, double Lat, double Lon)> PlaceAsync(string city, CancellationToken ct)
+    {
+        if (Places.TryGetValue(city, out var place)) return place;
+        string url = "https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&language=" +
+                     Uri.EscapeDataString(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName) + "&name=" + Uri.EscapeDataString(city);
+        using var doc = JsonDocument.Parse(await Http.GetStringAsync(url, ct));
+        if (!doc.RootElement.TryGetProperty("results", out var results) || results.GetArrayLength() == 0)
+            throw new KeyNotFoundException("city not found");
+        var r = results[0];
+        return Places[city] = (r.GetProperty("name").GetString() ?? city, r.GetProperty("latitude").GetDouble(), r.GetProperty("longitude").GetDouble());
+    }
+
     public static async Task<WeatherReport> FetchAsync(string city, bool fahrenheit, CancellationToken ct)
     {
-        if (!Places.TryGetValue(city, out var place))
-        {
-            string url = "https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&language=" +
-                         Uri.EscapeDataString(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName) + "&name=" + Uri.EscapeDataString(city);
-            using var doc = JsonDocument.Parse(await Http.GetStringAsync(url, ct));
-            if (!doc.RootElement.TryGetProperty("results", out var results) || results.GetArrayLength() == 0)
-                throw new KeyNotFoundException("city not found");
-            var r = results[0];
-            place = (r.GetProperty("name").GetString() ?? city, r.GetProperty("latitude").GetDouble(), r.GetProperty("longitude").GetDouble());
-            Places[city] = place;
-        }
-
+        var place = await PlaceAsync(city, ct);
         string f = "https://api.open-meteo.com/v1/forecast?timezone=auto&forecast_days=4" +
                    "&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min" +
                    "&temperature_unit=" + (fahrenheit ? "fahrenheit" : "celsius") +
