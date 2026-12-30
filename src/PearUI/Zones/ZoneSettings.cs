@@ -8,7 +8,7 @@ public partial class AppSettings
     /// <summary>"Shift", "Ctrl", "Alt", or "Auto": Shift, and Ctrl while PowerToys' FancyZones is running, which uses Shift itself.</summary>
     public string SnapZonesKey { get; set; } = "Auto";
     public List<PearUI.Zones.ZoneLayout> ZoneLayouts { get; set; } = new();
-    /// <summary>Display (see WindowPlacing.Screens) and the id of its layout.</summary>
+    /// <summary>Display (see WindowPlacing.Screens), or a monitor model, and the id of its layout.</summary>
     public Dictionary<string, string> ZoneScreens { get; set; } = new();
 
     /// <summary>Resting on the green button offers places for the window.</summary>

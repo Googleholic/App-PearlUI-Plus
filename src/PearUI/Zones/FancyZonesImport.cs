@@ -30,7 +30,8 @@ internal static class FancyZonesImport
                 string monitor = device.GetProperty("monitor").GetString();
                 var used = e.GetProperty("applied-layout");
                 string id = used.GetProperty("type").GetString() == "custom" ? IdOf(used.GetProperty("uuid").GetString()) : Template(used, layouts);
-                if (string.IsNullOrEmpty(monitor) || id == null || (id.StartsWith("fz-") && layouts.All(l => l.Id != id))) continue;
+                if (string.IsNullOrEmpty(monitor) || monitor.StartsWith('\\') || monitor is "Default_Monitor" or "WinDisc") continue;   // what a display is called while it is asleep
+                if (id == null || (id.StartsWith("fz-") && layouts.All(l => l.Id != id))) continue;
                 bool here = Guid.TryParse(device.TryGetProperty("virtual-desktop", out var d) ? d.GetString() : "", out var g) && g == desktop && g != Guid.Empty;
                 if (!votes.TryGetValue(monitor, out var list)) votes[monitor] = list = new();
                 list.Add((id, here));

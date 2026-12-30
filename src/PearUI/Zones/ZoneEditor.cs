@@ -43,8 +43,10 @@ internal sealed class ZoneEditor : OverlayWindow
         }
 
         _name = new TextBox { Text = _layout.Name, Width = 170, VerticalAlignment = VerticalAlignment.Center };
+        _name.SetResourceReference(StyleProperty, "GlassTextBox");
         System.Windows.Automation.AutomationProperties.SetName(_name, Loc.T("Name"));
         var start = new ComboBox { Width = 150, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        start.SetResourceReference(StyleProperty, "MacCombo");
         start.Items.Add(Loc.T("Start from…"));
         foreach (var l in ZoneMath.BuiltIn()) start.Items.Add(Loc.T(l.Name));
         start.SelectedIndex = 0;
@@ -57,6 +59,7 @@ internal sealed class ZoneEditor : OverlayWindow
         };
         int[] gaps = { 0, 4, 8, 12, 16, 24, 32 };
         var gap = new ComboBox { Width = 120, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        gap.SetResourceReference(StyleProperty, "MacCombo");
         foreach (int g in gaps) gap.Items.Add(g == 0 ? Loc.T("No space") : Loc.F("{0} px space", g));
         gap.SelectedIndex = Array.IndexOf(gaps, gaps.MinBy(g => Math.Abs(g - _layout.Gap)));
         gap.SelectionChanged += (_, _) => { _layout.Gap = gaps[gap.SelectedIndex]; Draw(); };

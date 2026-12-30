@@ -5,6 +5,9 @@ PearlUI+ changes are listed first. Below them is the changelog of the original P
 ## PearlUI+ Unreleased
 
 ### Added
+- **Snap zones** in Settings → Desktop & Stage (off until you switch it on): hold a key while you drag a window, the display shows its zones as sheets of glass, and the window takes the one you let go over, or two at once between them. Dragged out again, it gets its old size back. Draw your own zones on the display itself, or bring over the layouts you made in PowerToys' FancyZones. Both can run: PearlUI+ then uses Ctrl and FancyZones keeps Shift.
+- **Places on the green button:** rest the pointer on it and choose where the window goes.
+- **Window buttons on dialogs**, with only a red one where there is nothing else to do.
 - **Tools** in Settings → Shortcuts, each off until you switch it on, none with a key until you choose one, and all of them also in search and rules:
   - **Color picker:** the screen freezes, a magnifier goes along with the pointer, and a click copies the color as HEX, RGB or HSL.
   - **Screen ruler:** drag over something to see its size in real pixels; a click copies it.
@@ -60,7 +63,8 @@ PearlUI+ changes are listed first. Below them is the changelog of the original P
 - **Activity Monitor's Quit only asks**; Force Quit never ends a part of Windows or PearlUI+.
 
 ### Fixed
-- **An update without a checksum is refused**, it is checked again just before it runs, and a download that stops no longer hangs.
+- **Window buttons stay in place.** They are centred on the app's own close button, which the app is asked for, also in Windows Terminal, File Explorer and other apps that answer in an inner window. They no longer jump when a window is resized. New windows get them at once; Notepad could keep Windows' own until it was used.
+- **Window buttons do what Windows' own do:** the window menu on a right-click or Alt+Space is there again, the bar beside them can be dragged and double-clicked, and a close button that an app has switched off stays off.- **An update without a checksum is refused**, it is checked again just before it runs, and a download that stops no longer hangs.
 - **Installers no longer carry the path of the folder they were built in.**
 - **The installer waits until PearlUI+ has really quit** before it replaces files, and changes nothing if it doesn't.
 - **Files from a downloaded archive keep Windows' internet mark** when Finder unpacks it, so Windows still warns about programs in it.

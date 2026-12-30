@@ -69,7 +69,9 @@ internal static class SnapZones
     public static ZoneLayout LayoutOf(Screen screen)
     {
         var all = All();
+        // What was chosen for this display, then what its model had in FancyZones.
         return (S.ZoneScreens.TryGetValue(screen.Id, out var id) ? all.FirstOrDefault(l => l.Id == id) : null)
+            ?? (screen.Id.Split('#') is { Length: > 2 } parts && S.ZoneScreens.TryGetValue(parts[1].ToUpperInvariant(), out id) ? all.FirstOrDefault(l => l.Id == id) : null)
             ?? all.First(l => l.Id == (screen.Bounds.H > screen.Bounds.W ? "rows" : "thirds"));
     }
 
@@ -84,9 +86,12 @@ internal static class SnapZones
         if (found.Layouts.Count == 0) return 0;
         S.ZoneLayouts.RemoveAll(l => found.Layouts.Any(f => f.Id == l.Id));
         S.ZoneLayouts.AddRange(found.Layouts);
-        foreach (var screen in Screens())
-            foreach (var (model, id) in found.Screens)
-                if (screen.Id.Contains("#" + model + "#", StringComparison.OrdinalIgnoreCase)) S.ZoneScreens[screen.Id] = id;
+        // By model, not by the displays there are now: one that is asleep or unplugged has no name, and finds its layout when it is back.
+        foreach (var (model, id) in found.Screens)
+        {
+            S.ZoneScreens[model.ToUpperInvariant()] = id;
+            foreach (var chosen in S.ZoneScreens.Keys.Where(k => k.Contains("#" + model + "#", StringComparison.OrdinalIgnoreCase)).ToList()) S.ZoneScreens.Remove(chosen);
+        }
         Tell();
         return found.Layouts.Count;
     }

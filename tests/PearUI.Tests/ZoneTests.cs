@@ -124,11 +124,11 @@ public class ZoneTests
     {
         const string here = "{11111111-0000-0000-0000-000000000000}", there = "{22222222-0000-0000-0000-000000000000}", mine = "{AAAAAAAA-0000-0000-0000-000000000001}", none = "{00000000-0000-0000-0000-000000000000}";
         var r = FancyZonesImport.Read(Custom, Applied(("ABC1", here, mine, "custom"), ("ABC1", there, none, "rows"), ("ABC1", none, none, "rows"),
-            ("ABC2", there, none, "priority-grid"), ("ABC3", here, "{99999999-0000-0000-0000-000000000000}", "custom"), ("ABC4", here, none, "blank")), Guid.Parse(here));
+            ("ABC2", there, none, "priority-grid"), ("ABC3", here, "{99999999-0000-0000-0000-000000000000}", "custom"), ("ABC4", here, none, "blank"), ("Default_Monitor", here, none, "grid"), ("\\\\\\\\.\\\\DISPLAY1", here, none, "grid")), Guid.Parse(here));
         Assert.Equal("Mine", r.Layouts.Single(l => l.Id == r.Screens["abc1"]).Name);
         Assert.Equal(0.5, r.Layouts.Single(l => l.Id == r.Screens["ABC2"]).Zones[1].W, 6);
         Assert.False(r.Screens.ContainsKey("ABC3"));
-        Assert.False(r.Screens.ContainsKey("ABC4"));
+        Assert.Equal(2, r.Screens.Count);   // nor any of the names a sleeping display goes by
         Assert.DoesNotContain(r.Layouts, l => l.Name == "3 rows");
     }
 
