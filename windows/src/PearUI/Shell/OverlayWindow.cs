@@ -39,7 +39,8 @@ public class OverlayWindow : Window
     public bool IsLiquid { get; }
     public bool NoActivate { get; set; }
     /// <summary>A <see cref="SurfaceKind.Clear"/> window whose elements may still be <see cref="LiquidGlass"/>.</summary>
-    public bool GlassBehind { get; protected init; }
+    public bool GlassBehind { get; protected set; }
+    private readonly bool _direct;   // see-through without being layered
     /// <summary>Hidden from the taskbar and Alt+Tab (right for popups and bars). Off for ordinary windows such as Settings.</summary>
     public bool ToolWindow { get; set; } = true;
     /// <summary>Wrap the XAML content in a themed surface (background / corners). Off for Dock & backdrops.</summary>
@@ -54,13 +55,16 @@ public class OverlayWindow : Window
     /// WindowChrome extends the glass frame cleanly but resets any window region on every move.
     /// Windows that clip themselves with SetWindowRgn (the Dock backdrop) pass false.
     /// </param>
+    /// <param name="direct">With <paramref name="liquid"/>, for a large one: drawn by the graphics card, but it takes the clicks on its see-through corners.</param>
     /// <param name="liquid">Menus and popups: use <see cref="LiquidGlass"/> (rounder, with a rim and a shadow) instead of Windows' acrylic.</param>
-    public OverlayWindow(SurfaceKind kind, bool noActivate, bool useChrome = true, bool liquid = false)
+    public OverlayWindow(SurfaceKind kind, bool noActivate, bool useChrome = true, bool liquid = false, bool direct = false)
     {
         Kind = kind;
         NoActivate = noActivate;
         IsLiquid = liquid && LiquidGlass.Available;
         IsGlass = !IsLiquid && (kind == SurfaceKind.Clear || (kind != SurfaceKind.Transparent && Backdrop.BlurAvailable));
+
+        _direct = GlassBehind = IsLiquid && direct;
 
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
@@ -70,12 +74,12 @@ public class OverlayWindow : Window
         UseLayoutRounding = true;
         SnapsToDevicePixels = true;
         Background = Brushes.Transparent;
-        AllowsTransparency = !IsGlass;
+        AllowsTransparency = !IsGlass && !_direct;
         SetResourceReference(FontFamilyProperty, "Font.UI");
         SetResourceReference(ForegroundProperty, "Brush.Text");
         FontSize = 13;
 
-        if (IsGlass && useChrome)
+        if ((IsGlass || _direct) && useChrome)
         {
             // Extend the (invisible) glass frame over the whole window so DWM effects show through.
             WindowChrome.SetWindowChrome(this, new WindowChrome
@@ -162,7 +166,7 @@ public class OverlayWindow : Window
         HwndSource.FromHwnd(Handle)?.AddHook(WndProc);
         if (Kind == SurfaceKind.Popup) { LivePopups.Add(this); Closed += (_, _) => LivePopups.Remove(this); }
 
-        if (IsGlass)
+        if (IsGlass || _direct)
         {
             var src = HwndSource.FromHwnd(Handle);
             if (src?.CompositionTarget != null) src.CompositionTarget.BackgroundColor = Colors.Transparent;
@@ -194,14 +198,14 @@ public class OverlayWindow : Window
     {
         if (Handle == IntPtr.Zero) return;
         Backdrop.SetDarkFrame(Handle, ThemeManager.IsDark);
-        if (Kind == SurfaceKind.Clear) Backdrop.EnableClear(Handle);
+        if (Kind == SurfaceKind.Clear || _direct) Backdrop.EnableClear(Handle);
         else Backdrop.EnableBlur(Handle, GlassTint);
         Backdrop.SetCorners(Handle, Kind == SurfaceKind.Popup, Kind == SurfaceKind.Popup ? ThemeManager.PopupBorderColor : null);
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == 0x031E /* WM_DWMCOMPOSITIONCHANGED: Windows' compositor started again, without our blur */ && IsGlass) { ExtendFrame(); OnThemeChanged(); }
+        if (msg == 0x031E /* WM_DWMCOMPOSITIONCHANGED: Windows' compositor started again, without our blur */ && (IsGlass || _direct)) { ExtendFrame(); OnThemeChanged(); }
         if (NoActivate && msg == Win32.WM_MOUSEACTIVATE)
         {
             handled = true;

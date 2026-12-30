@@ -78,7 +78,10 @@ public partial class DockWindow
         a.KeyFrames.Add(new EasingDoubleKeyFrame(-h, KeyTime.FromPercent(0.45), new QuadraticEase { EasingMode = EasingMode.EaseOut }));
         a.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromPercent(0.9), new QuadraticEase { EasingMode = EasingMode.EaseIn }));
         a.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromPercent(1)));
+        _jumpsUntil = DateTime.UtcNow.AddMilliseconds(1600);
+        CutToShape(moving: true);
         it.View.Bounce.BeginAnimation(TranslateTransform.YProperty, a);
+        StartRendering(1.6);
     }
 
     private void ShowItemMenu(Item it, FrameworkElement anchor, bool windowsOnly = false)

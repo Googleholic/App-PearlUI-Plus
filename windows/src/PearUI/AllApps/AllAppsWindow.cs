@@ -44,7 +44,7 @@ public sealed partial class AllAppsWindow : OverlayWindow
     private bool _closing;
     private bool _iconsLoading;
 
-    public AllAppsWindow() : base(SurfaceKind.Fullscreen, noActivate: false, liquid: true)
+    public AllAppsWindow() : base(SurfaceKind.Fullscreen, noActivate: false, liquid: true, direct: true)
     {
         FallbackCornerRadius = 36;
         _snap = new Motion.Spring(x => _pageOffset.X = x);

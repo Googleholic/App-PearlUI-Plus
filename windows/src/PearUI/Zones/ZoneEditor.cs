@@ -29,8 +29,9 @@ internal sealed class ZoneEditor : OverlayWindow
         _open.Activate();
     }
 
-    internal ZoneEditor(SnapZones.Screen screen) : base(SurfaceKind.Transparent, noActivate: false)
+    internal ZoneEditor(SnapZones.Screen screen) : base(SurfaceKind.Clear, noActivate: false)
     {
+        GlassBehind = true;
         _screen = screen;
         _w = screen.Work.W / screen.Scale;
         _h = screen.Work.H / screen.Scale;

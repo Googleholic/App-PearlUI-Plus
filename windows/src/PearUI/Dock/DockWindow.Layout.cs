@@ -40,7 +40,7 @@ public partial class DockWindow
         bool settled = Layout(true);
         // A pointer resting on the Dock needs no more frames either: the next move starts them again.
         bool still = !_mouseInside || (DateTime.UtcNow - _lastInside).TotalMilliseconds > 250;
-        if (settled && still && DateTime.UtcNow > _animateUntil) StopRendering();
+        if (settled && still && DateTime.UtcNow > _animateUntil && DateTime.UtcNow > _jumpsUntil) { StopRendering(); CutToShape(moving: false); }
     }
 
     /// <summary>Positions everything. Returns true when all icons reached their target size.</summary>
@@ -200,6 +200,7 @@ public partial class DockWindow
 
         UpdateTooltip(hovered);
         UpdateBackdrop(x0, plateTop, total, PlateHeight);
+        CutToShape(moving: _rendering);
         return settled;
     }
 

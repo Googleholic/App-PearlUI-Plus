@@ -103,10 +103,12 @@ public partial class DockWindow : OverlayWindow
     private double Gap => DockFit.Gap(IconSize);
     private double PlateHeight => IconSize + Pad * 2 + DotSpace;
 
-    public DockWindow(Forms.Screen screen)
+    public DockWindow(Forms.Screen screen) : base(Drawing, noActivate: true, useChrome: false)
     {
         _screen = screen;
+        GlassBehind = base.Kind == SurfaceKind.Clear;
         InitializeComponent();
+        if (GlassBehind) Background = null;   // beside the Dock the pointer is not on it (see CutToShape)
         Action reloadIcons = () => Dispatcher.BeginInvoke(() =>
         {
             foreach (var i in _items)
