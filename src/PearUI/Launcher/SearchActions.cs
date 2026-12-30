@@ -46,6 +46,7 @@ internal static class SearchActions
         var offered = new List<SearchResult>();
         NewThings(offered, query, front);
         Files(offered, query, front);
+        Tools.ToolSearch.AddTo(offered, query, front);
         Windows(offered, query, front);
         Own(offered, query, front);
 
@@ -227,7 +228,7 @@ internal static class SearchActions
     }
 
     /// <summary>Window actions go by the window in front, so the one that was has to be back there first.</summary>
-    private static async void OnWindow(IntPtr window, ShortcutAction action)
+    internal static async void OnWindow(IntPtr window, ShortcutAction action)
     {
         try
         {

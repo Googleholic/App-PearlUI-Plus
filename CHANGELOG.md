@@ -5,6 +5,13 @@ PearlUI+ changes are listed first. Below them is the changelog of the original P
 ## PearlUI+ Unreleased
 
 ### Added
+- **Tools** in Settings → Shortcuts, each off until you switch it on, none with a key until you choose one, and all of them also in search and rules:
+  - **Color picker:** the screen freezes, a magnifier goes along with the pointer, and a click copies the color as HEX, RGB or HSL.
+  - **Screen ruler:** drag over something to see its size in real pixels; a click copies it.
+  - **Keep awake:** until you switch it off, or for 30 minutes, 1 hour or 2 hours.
+  - **Always on top** for the window in front, undone when PearlUI+ quits.
+  - **Grab and move:** hold Alt or the Windows key and drag anywhere in a window to move it, or with the right button to resize it.
+  - **Paste as plain text.**
 - **A new player** under the now-playing item: a tab for each program that plays, bars that move with the sound and stand on the song's own line (click or drag it to go to that place), shuffle and repeat, and that program's own volume. Lyrics are there too, off until you switch them on in Settings → Menu Bar.
 - **Left, middle and right in the menu bar:** drag any item to a side, or right-click it. Previous, play and next sit beside the song's name while there is room.
 - **Weather in the menu bar** (off by default), with the next days when clicked.

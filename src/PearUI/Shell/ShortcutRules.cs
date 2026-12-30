@@ -104,7 +104,7 @@ internal static class ShortcutRules
     /// <summary>These do something with the window in front.</summary>
     public static bool ActsOnWindow(string action) =>
         action != null && (action.StartsWith("win-", StringComparison.Ordinal) || action.StartsWith("movedesktop-", StringComparison.Ordinal)
-            || action.StartsWith("moveworkspace-", StringComparison.Ordinal) || action.StartsWith("tile-", StringComparison.Ordinal));
+            || action.StartsWith("moveworkspace-", StringComparison.Ordinal) || action.StartsWith("tile-", StringComparison.Ordinal) || action is "tool-ontop" or "tool-paste-plain");
 
     /// <summary>The window this step opens is needed: something is done with the window in front before the next one opens.</summary>
     public static bool NeedsItsWindow(IReadOnlyList<ShortcutStep> steps, int index)

@@ -127,7 +127,7 @@ public static class ShortcutActions
         Opener("open", "Open an app, file, folder or web address", ArgKind.Target, arg => Core.Launch.Open(arg), ShortcutChain.Open),
         Opener("run", "Run a command (no window)", ArgKind.Command, arg => RunCommand(arg)?.Dispose(), ShortcutChain.RunCommand),
         Opener("raise", "Switch to an app, or start it if it isn't running", ArgKind.App, RunOrRaise, ShortcutChain.Raise),
-    }.Concat(SlotActions()).Concat(DesktopActions()).Concat(MoveToDesktopActions()).Concat(Workspaces.WorkspaceManager.ShortcutActions()).Concat(Layouts.WindowLayouts.ShortcutActions()).Concat(ShareRegion.ShareWindow.ShortcutActions()).ToList();
+    }.Concat(SlotActions()).Concat(DesktopActions()).Concat(MoveToDesktopActions()).Concat(Workspaces.WorkspaceManager.ShortcutActions()).Concat(Layouts.WindowLayouts.ShortcutActions()).Concat(ShareRegion.ShareWindow.ShortcutActions()).Concat(Tools.ToolHost.ShortcutActions()).ToList();
 
     /// <summary>"Switch to window 1" … "Switch to window 10": the actions behind Win+1 … Win+0.</summary>
     private static IEnumerable<ShortcutAction> SlotActions() =>

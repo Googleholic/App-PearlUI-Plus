@@ -213,4 +213,14 @@
     <Compile Include="..\..\src\PearUI\Themes\WheelMath.cs" Link="Linked\WheelMath.cs" />
   </ItemGroup>
 
+  <!-- The tools on the Shortcuts page. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\PearUI\Tools\ToolSettings.cs" Link="Linked\Tools\ToolSettings.cs" />
+    <Compile Include="..\..\src\PearUI\Tools\ColorText.cs" Link="Linked\Tools\ColorText.cs" />
+    <Compile Include="..\..\src\PearUI\Tools\PickMath.cs" Link="Linked\Tools\PickMath.cs" />
+    <Compile Include="..\..\src\PearUI\Tools\AwakePlan.cs" Link="Linked\Tools\AwakePlan.cs" />
+    <Compile Include="..\..\src\PearUI\Tools\TopmostRecord.cs" Link="Linked\Tools\TopmostRecord.cs" />
+    <Compile Include="..\..\src\PearUI\Tools\GrabMath.cs" Link="Linked\Tools\GrabMath.cs" />
+  </ItemGroup>
+
 </Project>

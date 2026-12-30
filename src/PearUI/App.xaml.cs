@@ -212,6 +212,7 @@ public partial class App : Application
         Guard("focus in calls", ControlCenter.AutoFocus.Start);
         Guard("vpn", MenuBar.Vpn.VpnService.Instance.Start);
         Guard("oled care", Shell.OledCare.Start);
+        Guard("tools", Tools.ToolHost.Start);
         Guard("rules and alerts", Automation.AutomationHost.Start);
 
         // The High priority above is for sign-in only: once everything has loaded, go back to Normal, as Explorer runs.
@@ -314,6 +315,7 @@ public partial class App : Application
         try { MenuBar.NotificationBanners.Stop(); Core.NotificationService.Instance.Stop(); } catch (Exception quiet) { ErrorLog.Note(quiet); }   // Windows' banners come back
         try { Shell.MacContextMenu.Instance.Stop(); } catch (Exception quiet) { ErrorLog.Note(quiet); }
         try { TaskbarController.Show(); } catch (Exception quiet) { ErrorLog.Note(quiet); }
+        try { Tools.ToolHost.Stop(); } catch (Exception quiet) { ErrorLog.Note(quiet); }   // no mouse hook, no window left on top
         try { _hotCorners?.Dispose(); } catch (Exception quiet) { ErrorLog.Note(quiet); }
         try { Tiling.Tiler.Stop(); } catch (Exception quiet) { ErrorLog.Note(quiet); }             // remembers where the tiled windows came from
         try { _windowFitter?.Dispose(); } catch (Exception quiet) { ErrorLog.Note(quiet); }
