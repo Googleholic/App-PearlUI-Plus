@@ -9,7 +9,7 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md). Co
 - **Report a bug:** open an [issue](https://github.com/Googleholic/App-PearlUI-Plus/issues/new/choose) with your Windows version, what you did and what you expected. A screenshot helps a lot.
 - **Suggest a feature:** describe the problem you want solved, not just the solution.
 - **Pick up work:** issues labelled `good first issue` or `help wanted` are a good place to start. Comment on one so nobody doubles up.
-- **Improve the docs, screenshots or translations.** The translations are machine-written, so a native speaker's corrections help a lot (`src/PearUI/Core/Loc*.cs`).
+- **Improve the docs, screenshots or translations.** The translations are machine-written, so a native speaker's corrections help a lot (`windows/src/PearUI/Core/Loc*.cs`).
 
 For anything big (a new feature, a large refactor), please open an issue to talk it through before you write the code. It saves everyone time.
 
@@ -21,16 +21,16 @@ You need Windows 10 or 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/dow
 git clone https://github.com/Googleholic/App-PearlUI-Plus.git
 cd PearlUI-Plus
 git fetch --tags
-powershell -ExecutionPolicy Bypass -File native\PearHook\build.ps1
-powershell -ExecutionPolicy Bypass -File native\PearGlass\build.ps1
-dotnet build src\PearUI\PearUI.csproj
+powershell -ExecutionPolicy Bypass -File windows\native\PearHook\build.ps1
+powershell -ExecutionPolicy Bypass -File windows\native\PearGlass\build.ps1
+dotnet build windows\src\PearUI\PearUI.csproj
 ```
 
 Run the build output directly:
 
 ```powershell
-src\PearUI\bin\Debug\net10.0-windows10.0.22621.0\PearUI.exe           # start (start it again to open Settings)
-src\PearUI\bin\Debug\net10.0-windows10.0.22621.0\PearUI.exe --quit    # stop the running copy cleanly
+windows\src\PearUI\bin\Debug\net10.0-windows10.0.22621.0\PearUI.exe           # start (start it again to open Settings)
+windows\src\PearUI\bin\Debug\net10.0-windows10.0.22621.0\PearUI.exe --quit    # stop the running copy cleanly
 ```
 
 Only one copy of PearlUI+ runs at a time, so quit an installed copy first. Closing PearlUI+ (tray icon → Quit, or `--quit`) brings back the Windows taskbar. If a debug session crashes, run `PearUI.exe --restore-taskbar`.
@@ -45,14 +45,15 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall   # remove it 
 ## Project layout
 
 ```
-native/             PearHook (window buttons inside other apps) and PearGlass (the glass renderer), in C++
+windows/native/             PearHook (window buttons inside other apps) and PearGlass (the glass renderer), in C++
 fork/               install.ps1, update.ps1 and release.ps1 of PearlUI+
 packaging/          the original project's Microsoft Store package
-tests/              unit tests: dotnet test tests\PearUI.Tests
+windows/tests/              unit tests: dotnet test windows\tests\PearUI.Tests
 installer/          PearUI.iss (Inno Setup), configure.ps1 (Terminal, Linux commands, first-run setup, uninstall), build-installer.ps1
 .github/            issue and pull request templates, workflows
 docs/               icon and screenshots used by the README
-src/PearUI/
+linux/              the original project's Linux edition, kept as it is
+windows/src/PearUI/
   App.xaml(.cs)     start-up, single instance, tray icon, hotkeys, live settings, clean shutdown
   Core/             settings, window tracking, app catalog, system status, start-up task, taskbar, Terminal setup, performance tweaks
   Native/           Win32 interop: AppBar, blur, shell icons, Core Audio, hotkeys, file operations

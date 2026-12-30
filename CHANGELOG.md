@@ -87,6 +87,95 @@ PearlUI+ changes are listed first. Below them is the changelog of the original P
 
 All notable changes to PearUI are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+## [1.7.5] - 2026-12-29
+
+### Added
+- **Linux: Preview and Player,** a picture viewer and a video and music player after the Mac's. They open pictures, videos and songs inside PearUI unless you choose another program.
+- **Linux: Quick Look in Finder shows much more:** pictures, PDFs, video, sound, text, folders and archives, with the arrow keys moving through the folder. The preview pane shows a PDF's first page and the start of a text file.
+- **Linux: a right-click menu on the desktop,** as on Windows: New Folder, New Text Document, Paste, Open in Terminal, Add Widget, Change Wallpaper and Display Settings. Files go into the Desktop folder, which then opens.
+- **Linux: right-click a top bar icon** to move it left or right, or hide it. Hidden icons are listed behind an arrow, from where they come back.
+- **Linux: trackpad tap to click, natural scrolling and gestures.** Three or four fingers: up for Mission Control, down for the desktop, sideways to change desktop; pinch with four for All Apps. Settings, Bluetooth & devices, Trackpad. PearUI now runs on `sway` for this, with `cage` as the fallback.
+- **Linux: the package brings the login screen and boot animation**, the install instructions turn them on, and `pearui-boot-setup` now handles `systemd-boot`.
+- **Linux: X11 programs such as Steam now run.** Their windows are ordinary PearUI windows, with title bars and Dock icons. Needs `xwayland-satellite`, which the Arch and Fedora packages now bring in.
+- **Linux: programs can share graphics buffers with the compositor** (`linux-dmabuf`), so games and video can use the graphics chip.
+
+### Changed
+- **Linux: redesigned notifications.** Banners slide in with the sender's icon, its buttons and any picture, and wait while the pointer is on them; the bell's list is grouped by app.
+- **Linux: a narrower Control Center,** the same width as the Windows one.
+- **Linux: All Apps and Search open at once.** They now start with the desktop and wait hidden (about 0.07 s to appear, from over 2 s on a laptop with NVIDIA's driver).
+- **Linux: windows open about a second sooner on laptops with NVIDIA graphics.** PearUI's own programs no longer load the NVIDIA libraries they do not use.
+- **Linux: a more Mac-like Dock.** Frosted glass, the same magnification as the Windows Dock, name bubbles with a pointer, one running dot per app, and a divider before apps that are open but not pinned.
+
+### Fixed
+- **Linux: browsers can open and save files again.** Downloading and choosing a file did nothing, because the program that shows the window was not told which screen to use. Windows that would open larger than the screen now fit it.
+- **Linux: Print Screen works.** It saves the whole screen to Pictures/Screenshots and copies it; Super+Shift+S does the same for an area you drag.
+- **Linux: the brightness and sound sliders stay in step.** They follow the keyboard's keys while the panel is open, the speaker button shows when sound is muted, and a quick drag can no longer end on the wrong level.
+- **Linux: asking for administrator rights now shows a password box.** No authentication agent was running, so programs using `pkexec` stopped with error 127.
+- **Linux: About This PC shows each memory module** (size, type, speed, maker and slot), as on Windows, not only the total.
+- **Linux: full screen covers the whole screen.** Games and videos were fitted between the top bar and the Dock. Menus and notifications still show over them.
+- **Linux: the Wi-Fi and Bluetooth menus are the small menus of the Windows build,** and the pear, app and sound menus are no wider than there.
+- **Linux: the version shows the same number as Windows** (the newest release) instead of 0.1.0, so "Check for Updates" no longer reports an update that is not there.
+- **Linux: Welcome, Software Update, About This PC and Settings are translucent,** as on Windows. About This PC shows your wallpaper in a circle again instead of a large block that pushed the text off the window.
+- **Linux: the menu bar's battery percentage never changed,** and its clock kept the old time zone after a change until you logged in again.
+- **Linux: the boot animation never appeared.** Its pictures were damaged in the repository by a line-ending rule.
+- **Linux: the start-up screen showed Arch's logo** on machines that boot a unified kernel image. It is now the PearUI pear, from the boot loader on.
+- **Linux: Dock previews, Mission Control pictures and the minimize animation** work again for programs that draw with the graphics chip.
+- **Linux: All Apps, Settings and the Wi-Fi panel were slow to open.** A large wallpaper is shrunk once instead of on every open, the panels no longer wait for a Wi-Fi scan, the graphics hardware is listed once per login, and PearUI uses GTK's OpenGL renderer.
+- **Linux: some open windows had no Dock icon**, so a minimized one could not be brought back.
+- **Linux: closed PearUI programs stayed behind as `<defunct>` processes.**
+- **Linux: the pinned Terminal was missing from the Dock on a clean install** until it had been opened once.
+
+The Windows app itself is the same as 1.7.4.
+
+## [1.7.4] - 2026-12-24
+
+### Added
+- **Linux: choose which side the window buttons are on.** Settings, Desktop & Stage, Windows, Window buttons: Left or Right.
+
+### Fixed
+- **Linux: the menu bar and panel icons showed as empty boxes on a clean install.** The package now installs the icon font where the system can find it.
+- **Linux: snapped windows lost their rounded corners.** Only a maximized or full-screen window is square now.
+- **Linux (Fedora): the Hindi and Hebrew buttons in the welcome tour showed as boxes.** The package now brings in the fonts for them.
+- The `apt`, `dnf` and `pacman` repositories are live, so the install commands in the README work.
+
+The Windows app itself is the same as 1.7.3.
+
+## [1.7.3] - 2026-12-23
+
+### Added
+- **Linux: a much fuller desktop.**
+  - **Windows:** resize by dragging any edge or corner, snap to the edges and corners with a glass preview, snap layouts (rest on the green button, or Super+Z) and Snap Assist for the free half, drag the menu bar to move a window, and windows that ask for full screen get it.
+  - **Mission Control and virtual desktops** (Super+Tab, Ctrl+Up, F3, a hot corner) and **Activity Monitor** (Ctrl+Shift+Esc).
+  - **A lock screen** (Super+L), a **login screen**, and a **boot animation** (a white pear with a progress bar). `sudo pearui-boot-setup` turns the login screen and the boot animation on.
+  - **Per-app menus** in the menu bar, **desktop widgets** (Clock, Calendar, Date, Battery, Stats, Storage, Uptime, Weather, Year, Network, Speed Test) and **the Shelf**.
+  - **Accent colours**, **Efficiency mode**, a Dock that bounces apps as they start, and **ten icon packs** in Settings (WhiteSur, McMojave Circle, Tela, Tela Circle, Colloid, Qogir, Fluent, Vimix, Reversal, Papirus).
+  - **Settings pages finished:** Language, Frosted glass, Dynamic wallpaper and Slideshow, rebinding the Search and All Apps shortcuts, your own shortcuts, window animations, and more menu bar items (removable disks, keyboard layout, microphone and camera dots).
+
+The Windows app itself is the same as 1.7.2.
+
+## [1.7.2] - 2026-12-23
+
+### Added
+- **Every release now has the Linux packages too.** One tag (`v1.7.2`) builds the Windows installer and the Linux packages (`.deb` for Debian and Ubuntu, `.rpm` for Fedora, `.pkg.tar.zst` for Arch) and puts them on the same release. The Linux packages are published as apt, dnf and pacman repositories as well, so they update with the rest of the system. See the README for the install commands.
+
+### Changed
+- **The Linux "Check for Updates"** recognises a release that carries Linux packages, whatever its tag, so Windows and Linux share one version number from here on.
+
+The Windows app itself is the same as 1.7.1.
+
+## [1.7.1] - 2026-12-22
+
+### Added
+- **PearUI for Linux** (#110). The same menu bar, Dock, search, All Apps, Finder, Terminal, Control Center and settings, built as a complete desktop session for Debian, Ubuntu, Fedora and Arch, with its own Wayland compositor. It is a separate edition with its own packages and releases (tags that start with `linux-v`); nothing in the Windows app changes because of it. See the README and `linux/`.
+
+### Changed
+- **The Windows source now lives in `windows/`** (the app, the installer, the Store package and the native helper moved there; the Linux edition is in `linux/`). The build, the installer and the release workflow follow the new paths. If you build PearUI yourself, use `windows/src/PearUI`, and `install.ps1` still works from the repository root.
+- **The README covers both editions**, with install steps for Windows and Linux.
+
+The Windows app itself is the same as 1.7.0.
+
 ## [1.7.0] - 2026-12-21
 
 ### Added

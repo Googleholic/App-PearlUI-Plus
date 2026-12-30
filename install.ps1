@@ -1,7 +1,7 @@
 # PearUI developer install: builds PearUI from source (needs the .NET 10 SDK) and installs it for this user.
-# End users get PearUI from the installer on the GitHub Releases page instead (see installer\build-installer.ps1).
+# End users get PearUI from the installer on the GitHub Releases page instead (see windows\installer\build-installer.ps1).
 #
-# Installs to %LOCALAPPDATA%\PearUI\app, adds a Start Menu shortcut, then runs installer\configure.ps1 for the
+# Installs to %LOCALAPPDATA%\PearUI\app, adds a Start Menu shortcut, then runs windows\installer\configure.ps1 for the
 # system setup (macOS-style Terminal, Linux commands in Command Prompt, first-run settings, start at sign-in).
 #
 # Usage:
@@ -17,8 +17,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root      = Split-Path -Parent $MyInvocation.MyCommand.Path
-$project   = Join-Path $root 'src\PearUI\PearUI.csproj'
-$configure = Join-Path $root 'installer\configure.ps1'
+$project   = Join-Path $root 'windows\src\PearUI\PearUI.csproj'
+$configure = Join-Path $root 'windows\installer\configure.ps1'
 $build     = Join-Path $root 'dist\dev'
 $installTo = Join-Path $env:LOCALAPPDATA 'PearUI\app'
 $appExe    = Join-Path $installTo 'PearUI.exe'
@@ -66,7 +66,7 @@ Copy-Item (Join-Path $build '*') $installTo -Recurse -Force
 
 Step 'Creating the Start Menu shortcut'
 $iconPath = Join-Path $installTo 'PearUI.ico'
-if (-not (Test-Path $iconPath)) { Copy-Item (Join-Path $root 'src\PearUI\PearUI.ico') $iconPath -ErrorAction SilentlyContinue }
+if (-not (Test-Path $iconPath)) { Copy-Item (Join-Path $root 'windows\src\PearUI\PearUI.ico') $iconPath -ErrorAction SilentlyContinue }
 $shell = New-Object -ComObject WScript.Shell
 $lnk = $shell.CreateShortcut($startMenu)
 # Run PearUI.exe directly (Windows lists it as "PearUI" by "Guru Swarupa"); with Smart App Control on, which blocks

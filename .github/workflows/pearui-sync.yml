@@ -111,9 +111,9 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
-          ./native/PearHook/build.ps1
-          ./native/PearGlass/build.ps1
-          dotnet build src/PearUI/PearUI.csproj -c Release --nologo -v minimal 2>&1 | Tee-Object out/build.log
+          ./windows/native/PearHook/build.ps1
+          ./windows/native/PearGlass/build.ps1
+          dotnet build windows/src/PearUI/PearUI.csproj -c Release --nologo -v minimal 2>&1 | Tee-Object out/build.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Test
         id: test
@@ -121,7 +121,7 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
-          dotnet test tests/PearUI.Tests -c Release --nologo 2>&1 | Tee-Object out/test.log
+          dotnet test windows/tests/PearUI.Tests -c Release --nologo 2>&1 | Tee-Object out/test.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Pack the result
         if: always()

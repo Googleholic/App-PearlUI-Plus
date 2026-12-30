@@ -4,7 +4,7 @@ obj/
 .vs/
 dist/
 *.pearui-backup
-native/PearHook/out/
+windows/native/PearHook/out/
 TestResults/
 
 # Working copies of Claude Code, and things that must never reach this public repository

@@ -12,9 +12,9 @@
   <PropertyGroup Condition="'$(PearUIForkRelease)' != '' Or '$(PearUIVersionLocked)' == 'true'">
     <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
   </PropertyGroup>
-  <!-- Fork: the renderer of the glass menus; build it with native\PearGlass\build.ps1 (fork\install.ps1 does). -->
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'PearUI' And Exists('$(MSBuildThisFileDirectory)native\PearGlass\out\PearGlass64.dll')">
-    <Content Include="$(MSBuildThisFileDirectory)native\PearGlass\out\PearGlass64.dll" Link="PearGlass64.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  <!-- Fork: the renderer of the glass menus; build it with windows\native\PearGlass\build.ps1 (fork\install.ps1 does). -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'PearUI' And Exists('$(MSBuildThisFileDirectory)windows\native\PearGlass\out\PearGlass64.dll')">
+    <Content Include="$(MSBuildThisFileDirectory)windows\native\PearGlass\out\PearGlass64.dll" Link="PearGlass64.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- Fork: the licences of what is inside travel with every build (the installer packs the whole publish folder). .NET's own list comes from the SDK. -->
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'PearUI'">

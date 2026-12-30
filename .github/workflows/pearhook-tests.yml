@@ -3,10 +3,10 @@ name: PearHook tests
 # Builds the hook with warnings as errors and runs its unit tests whenever the native code changes.
 on:
   pull_request:
-    paths: ['native/PearHook/**', '.github/workflows/pearhook-tests.yml']
+    paths: ['windows/native/PearHook/**', '.github/workflows/pearhook-tests.yml']
   push:
     branches: [main]
-    paths: ['native/PearHook/**', '.github/workflows/pearhook-tests.yml']
+    paths: ['windows/native/PearHook/**', '.github/workflows/pearhook-tests.yml']
 
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Build the hook
         shell: pwsh
-        run: ./native/PearHook/build.ps1
+        run: ./windows/native/PearHook/build.ps1
       - name: Run the tests
         shell: pwsh
-        run: ./native/PearHook/test.ps1
+        run: ./windows/native/PearHook/test.ps1
