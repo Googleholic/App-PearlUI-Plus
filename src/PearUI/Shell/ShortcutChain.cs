@@ -21,7 +21,7 @@ internal static class ShortcutChain
         {
             if (Runner.Busy) return;   // pressed again while it runs
             var steps = ShortcutRules.StepsOf(b);
-            if (!steps.Any(s => s.Action is "copytext" or "screenshot"))   // the popup would be in the picture
+            if (!steps.Any(s => s.Action is "copytext" or "screenshot" or "tool-color" or "tool-ruler"))   // the popup would be in the picture
                 ShortcutToast.Show(b.Keys, Loc.F("{0}, then {1} more", ShortcutActions.Describe(steps[0].Action, steps[0].Arg), steps.Count - 1));
 
             var ended = await RunSteps(steps);

@@ -117,7 +117,7 @@ internal static class AutomationHost
         Guard.Started(rule.Id, Clock.Elapsed);
         try
         {
-            if (!steps.Any(s => s.Action is "copytext" or "screenshot")) ShortcutToast.Show("", NameOf(rule));   // the popup would be in the picture
+            if (!steps.Any(s => s.Action is "copytext" or "screenshot" or "tool-color" or "tool-ruler")) ShortcutToast.Show("", NameOf(rule));   // the popup would be in the picture
             (int FailedAt, string Why)? end;
             while ((end = await ShortcutChain.RunSteps(steps)) == null) await ShortcutChain.Idle;   // a shortcut of the user's is at work
             string problem = end.Value.FailedAt < 0 ? null

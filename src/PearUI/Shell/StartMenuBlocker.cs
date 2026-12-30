@@ -153,6 +153,7 @@ public sealed class StartMenuBlocker : IDisposable
             {
                 _winDown = false;
                 if (_held) { _held = false; return true; }   // lone tap in a full-screen app: nothing happens
+                if (Tools.GrabMove.UsedWindowsKey()) _otherKey = true;   // a window was dragged with it
                 if (!_otherKey)
                 {
                     if (!_replaceStart) return false;        // Windows keeps its Start menu

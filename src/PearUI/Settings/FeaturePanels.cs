@@ -31,6 +31,7 @@ internal static class FeaturePanels
         ("General", Terminal.TerminalHistoryPanel.Create),
         ("General", BackupPanel.Create),
         ("General", Automation.Away.AwayPanel.Create),
+        ("Shortcuts", Tools.ToolsPanel.Create),
         ("Shortcuts", Automation.RulesPanel.Create),
     };
 }
