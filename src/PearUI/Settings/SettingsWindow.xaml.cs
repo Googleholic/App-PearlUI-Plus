@@ -251,7 +251,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
             string size = has ? Widgets.WidgetLayout.NormalizeSize(placements[0].Size) : "Small";
 
             var box = new CheckBox { Content = label, IsChecked = has, VerticalAlignment = VerticalAlignment.Center };
-            var sizeBox = new ComboBox { Style = (Style)FindResource("MacCombo"), MinWidth = 120, VerticalAlignment = VerticalAlignment.Center, IsEnabled = has };
+            var sizeBox = new ComboBox { Style = (Style)FindResource("MacCombo"), MinWidth = 120, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0), IsEnabled = has };
             foreach (var option in new[] { "Small", "Medium" })
             {
                 var item = new ComboBoxItem { Tag = option, Content = Loc.T(option) };
@@ -349,7 +349,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
         if (list.Children.Count > 0) list.Children.Add(new Separator());
         box = new CheckBox { Content = title, IsChecked = isChecked };
         list.Children.Add(box);
-        list.Children.Add(new TextBlock { Text = desc, Style = (Style)FindResource("Hint"), Margin = new Thickness(26, 2, 0, 0), TextWrapping = TextWrapping.Wrap });
+        list.Children.Add(new TextBlock { Text = desc, Style = (Style)FindResource("Hint"), Margin = new Thickness(0, 0, 0, 6), TextWrapping = TextWrapping.Wrap });
     }
 
     private void BuildServices()
@@ -451,6 +451,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
                      ("Launcher", PageLauncher), ("Shortcuts", PageShortcuts), ("Performance", PagePerformance), ("Support", PageSupport), ("About", PageAbout),
                  })
             page.Visibility = name == tag ? Visibility.Visible : Visibility.Collapsed;
+        ShowTitle(tag);
         Wheel.To(PageScroll, 0);   // all pages share one scroller, which would keep the place of the last one
         if (tag == "Wallpaper" && WallpaperHost.Child == null)
         {

@@ -23,9 +23,10 @@ public partial class MenuBarWindow
             _claudeButton.Visibility = usage.On ? Visibility.Visible : Visibility.Collapsed;
             var view = usage.View;
             item.Show(view?.Weekly, view?.Monthly);
+            item.ShowInstead(usage.NeedsSignIn ? Loc.T("Sign in") : null);
             var sessions = ClaudeSessionsService.Instance;
             item.ShowSessions(sessions.Working, sessions.AnyNeedsYou);
-            string text = view?.Weekly == null ? Loc.T("Claude usage")
+            string text = usage.NeedsSignIn ? Loc.T("Claude Code has to be signed in to show your usage. Click for how.") : view?.Weekly == null ? Loc.T("Claude usage")
                 : Loc.F("Claude usage: {0} of the week, about {1} of the month", UsageText.Percent(view.Weekly), UsageText.Percent(view.Monthly));
             if (sessions.Working > 0) text += "\n" + Loc.F("Sessions working: {0}", sessions.Working);
             var wanting = sessions.Sessions.Where(sessions.NeedsYou).Select(s => s.Name).ToList();

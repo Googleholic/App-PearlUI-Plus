@@ -43,6 +43,7 @@
         <Style TargetType="PasswordBox" BasedOn="{StaticResource GlassPasswordBox}"/>
         <Style TargetType="ComboBox" BasedOn="{StaticResource MacCombo}"/>
         <Style TargetType="Separator">
+            <Setter Property="Margin" Value="0,5"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Separator">
@@ -64,7 +65,7 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            <RowDefinition Height="40"/>
+            <RowDefinition Height="54"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <Grid.Resources>
@@ -98,7 +99,7 @@
         <!-- The side: search, and the pages -->
         <Border x:Name="Sidebar" Grid.RowSpan="2" Margin="10,10,0,10" CornerRadius="14" Padding="8" Background="{DynamicResource Brush.GlassCard}"
                 BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="1">
-            <DockPanel>
+            <DockPanel x:Name="SidebarParts">
                 <Grid x:Name="SearchArea" DockPanel.Dock="Top" Margin="0,0,0,8">
                     <TextBox x:Name="SearchBox" Padding="28,5,8,5"/>
                     <shell:GlassIcon Text="&#xE721;" Size="14" Opacity="0.6" HorizontalAlignment="Left" Margin="10,0,0,0"/>
@@ -113,7 +114,7 @@
                                 <TextBlock Text="General" FontSize="13" VerticalAlignment="Center"/>
                             </StackPanel>
                         </ListBoxItem>
-                        <ListBoxItem Tag="MenuBar">
+                        <ListBoxItem Tag="MenuBar" Margin="0,12,0,0">
                             <StackPanel Orientation="Horizontal">
                                 <shell:GlassIcon Text="&#xE7C4;" Size="17" Margin="0,0,11,0"/>
                                 <TextBlock Text="Menu Bar" FontSize="13" VerticalAlignment="Center"/>
@@ -137,7 +138,7 @@
                                 <TextBlock Text="Wallpaper" FontSize="13" VerticalAlignment="Center"/>
                             </StackPanel>
                         </ListBoxItem>
-                        <ListBoxItem Tag="Launcher">
+                        <ListBoxItem Tag="Launcher" Margin="0,12,0,0">
                             <StackPanel Orientation="Horizontal">
                                 <shell:GlassIcon Text="&#xE721;" Size="17" Margin="0,0,11,0"/>
                                 <TextBlock Text="Search" FontSize="13" VerticalAlignment="Center"/>
@@ -155,7 +156,7 @@
                                 <TextBlock Text="Performance" FontSize="13" VerticalAlignment="Center"/>
                             </StackPanel>
                         </ListBoxItem>
-                        <ListBoxItem Tag="Support">
+                        <ListBoxItem Tag="Support" Margin="0,12,0,0">
                             <StackPanel Orientation="Horizontal">
                                 <shell:GlassIcon Text="&#xE897;" Size="17" Margin="0,0,11,0"/>
                                 <TextBlock Text="Support" FontSize="13" VerticalAlignment="Center"/>
@@ -175,7 +176,10 @@
             </DockPanel>
         </Border>
 
+        <!-- The page's name and Reset stay in sight while the page scrolls -->
         <Grid x:Name="TopBar" Grid.Column="1" Background="Transparent">
+            <TextBlock x:Name="PageTitle" Style="{StaticResource SectionTitle}" Margin="26,10,200,0" VerticalAlignment="Top" TextTrimming="CharacterEllipsis"/>
+            <Button x:Name="ResetButton" Style="{StaticResource FlatButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,96,0" Visibility="Collapsed"/>
             <StackPanel x:Name="CaptionButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"/>
         </Grid>
 
@@ -320,12 +324,12 @@
                                 <TextBlock Text="Terminal shell" VerticalAlignment="Center"/>
                                 <ComboBox x:Name="TerminalShellBox" Grid.Column="1" MinWidth="220" VerticalAlignment="Center" Style="{StaticResource MacCombo}"/>
                             </Grid>
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="The shell PearUI Terminal starts with. If you type the name of another shell in the terminal (bash, zsh, fish, pwsh…), it is remembered here for next time."/>
                             <Separator/>
                             <CheckBox x:Name="TerminalDropdown" Content="Drop-down Terminal: Win+T slides it in from the top of the screen and back up (like Yakuake)"/>
                             <CheckBox x:Name="TerminalDropdownAutoHide" Content="Slide it away when I click somewhere else"/>
                             <Separator/>
-                            <TextBlock Style="{StaticResource Hint}"
-                                       Text="The shell PearUI Terminal starts with. If you type the name of another shell in the terminal (bash, zsh, fish, pwsh…), it is remembered here for next time."/>
                             <StackPanel x:Name="TransparencyWarning" Visibility="Collapsed" Margin="0,0,0,10">
                                 <TextBlock Style="{StaticResource Hint}"
                                            Text="Windows &quot;Transparency effects&quot; is off (Battery saver can also turn it off), so blur can't be shown. PearUI uses transparent backgrounds instead."/>
@@ -344,8 +348,8 @@
                             <CheckBox x:Name="StageManagerEnabled" Content="Stage Manager"/>
                             <TextBlock Style="{StaticResource Hint}"
                                        Text="Keeps the app you're using in the center. Other recent apps are tucked into a strip of live thumbnails on the left; click one to switch. Primary display only."/>
-                            <CheckBox x:Name="StageStripOnlyAtEdge" Content="Show the strip only when the pointer is at the left edge" Margin="22,4,0,0"/>
-                            <CheckBox x:Name="StageKeepWindows" Content="Keep other windows open when I switch apps (don't minimize them)" Margin="22,4,0,0"/>
+                            <CheckBox x:Name="StageStripOnlyAtEdge" Content="Show the strip only when the pointer is at the left edge" Margin="22,8,0,0"/>
+                            <CheckBox x:Name="StageKeepWindows" Content="Keep other windows open when I switch apps (don't minimize them)" Margin="22,8,0,8"/>
                         </StackPanel>
                     </Border>
 
@@ -572,8 +576,8 @@
                                        Text="Encrypted, stays on this PC. Off by default: screenshots can be private. Turning this off stops saving new images; images already saved stay until you delete them or clear the history."/>
                             <Separator/>
                             <CheckBox x:Name="MenuBarShowNotifications" Content="Notifications (a bell with the list and Do Not Disturb)"/>
-                            <CheckBox x:Name="CustomNotifications" Content="Show notifications in PearUI instead of Windows' pop-ups" Margin="22,4,0,0"/>
-                            <CheckBox x:Name="NotificationSonoma" Content="Modern banner style (like current macOS: rounder, translucent, no time)" Margin="22,4,0,0"/>
+                            <CheckBox x:Name="CustomNotifications" Content="Show notifications in PearUI instead of Windows' pop-ups" Margin="22,8,0,0"/>
+                            <CheckBox x:Name="NotificationSonoma" Content="Modern banner style (like current macOS: rounder, translucent, no time)" Margin="22,8,0,8"/>
                             <Separator/>
                             <CheckBox x:Name="MenuBarShowInputSource" Content="Input method (中 / 英 / EN: the language and mode of the keyboard in use)"/>
                             <Separator/>
@@ -615,16 +619,16 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="Corner radius"/>
-                                    <TextBlock Text="Setting a radius draws the Dock without the blur behind it, because Windows can only round the blur one way. Default keeps the blur." Style="{StaticResource Hint}" TextWrapping="Wrap" MaxWidth="300"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" FlowDirection="LeftToRight" Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="Square" FontSize="11" Opacity="0.6" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                    <Slider x:Name="DockCornerRadius" Style="{StaticResource PlainSlider}" Minimum="0" Maximum="50" TickFrequency="1"/>
+                                    <Slider x:Name="DockCornerRadius" Style="{StaticResource PlainSlider}" Width="130" Minimum="0" Maximum="50" TickFrequency="1"/>
                                     <TextBlock Text="Round" FontSize="11" Opacity="0.6" VerticalAlignment="Center" Margin="8,0,12,0"/>
                                     <Button Style="{StaticResource FlatButton}" x:Name="DockCapsule" Content="Capsule" Margin="0,0,6,0" Click="DockCapsule_Click"/>
                                     <Button Style="{StaticResource FlatButton}" x:Name="DockCornerDefault" Content="Default" Click="DockCornerDefault_Click"/>
                                 </StackPanel>
                             </Grid>
+                            <TextBlock Text="Setting a radius draws the Dock without the blur behind it, because Windows can only round the blur one way. Default keeps the blur." Style="{StaticResource Hint}" TextWrapping="Wrap"/>
                             <Separator/>
                             <CheckBox x:Name="DockMagnification" Content="Magnification"/>
                             <Grid Style="{StaticResource Row}">
@@ -714,7 +718,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <PasswordBox x:Name="MacIconsKeyBox" FlowDirection="LeftToRight" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1" Content="Get a Key" Style="{StaticResource FlatButton}" Margin="8,0,0,0" Click="MacIconsKey_Click"/>
+                                <Button Grid.Column="1" Content="Get a Key" Style="{StaticResource FlatButton}" Margin="8,0,0,0" Click="MacIconsKey_Click" VerticalAlignment="Center"/>
                             </Grid>
                             <Separator/>
                             <Button Content="Reset All Icons to the Apps' Own" Style="{StaticResource FlatButton}" HorizontalAlignment="Left" Click="MacIconsReset_Click"/>

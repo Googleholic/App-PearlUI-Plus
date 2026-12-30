@@ -13,10 +13,10 @@ using PearUI.Themes;
 
 namespace PearUI.Settings;
 
-/// <summary>The side of the window: a search box for every setting, and the pages. Also "Reset" at the end of a page.</summary>
+/// <summary>The side of the window: a search box for every setting, and the pages. Also the top of a page: its name and "Reset".</summary>
 public partial class SettingsWindow
 {
-    private const double Wide = 212, Narrow = 64, NarrowBelow = 780;
+    private const double Wide = 212, NarrowBelow = 780;
 
     private sealed record Found(string Page, string PageName, string Section, string Name, string More, FrameworkElement Where);
 
@@ -25,6 +25,7 @@ public partial class SettingsWindow
 
     private void InitSidebar()
     {
+        InitTop();
         GlassChrome.EnableDrag(this, Sidebar);
         SizeChanged += (_, _) => FitSidebar();
         SearchBox.TextChanged += (_, _) => Search();
@@ -59,12 +60,13 @@ public partial class SettingsWindow
         bool narrow = ActualWidth < NarrowBelow;
         if (narrow == _narrow) return;
         _narrow = narrow;
-        SidebarColumn.Width = new GridLength(narrow ? Narrow : Wide);
+        SidebarColumn.Width = new GridLength(!narrow ? Wide : ButtonsLeft ? 92 : 70);
         SearchArea.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
         if (narrow) SearchBox.Text = "";
         foreach (var item in Nav.Items.OfType<ListBoxItem>())
         {
             var parts = ((Panel)item.Content).Children;
+            ((Panel)item.Content).HorizontalAlignment = narrow ? HorizontalAlignment.Center : HorizontalAlignment.Left;
             parts[1].Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
             ((FrameworkElement)parts[0]).Margin = new Thickness(0, 0, narrow ? 0 : 11, 0);
             item.ToolTip = narrow ? PageName(item.Tag as string) : null;
@@ -129,6 +131,7 @@ public partial class SettingsWindow
                 }
                 all.Add(last = new(tag, pageName, section, IsStyle(e, "GroupLabel") ? Calm(text) : text, "", e));
             }
+            if (SectionDefaults.Pages.ContainsKey(tag)) all.Add(new(tag, pageName, "", Loc.T("Reset this page"), "", ResetButton));
         }
         return all;
     }
@@ -161,7 +164,7 @@ public partial class SettingsWindow
             Wheel.To(PageScroll, Math.Max(0, where.TranslatePoint(new Point(), SettingsPages).Y - PageScroll.ViewportHeight / 3));
             // The whole row, when the name is one part of it.
             if (where is TextBlock && LogicalTreeHelper.GetParent(where) is Grid row && row.ActualHeight < 120) where = row;
-            if (where.ActualHeight < 200) Spot.Show(where);
+            if (where.ActualHeight is > 0 and < 200) Spot.Show(where);
         });
     }
 
@@ -170,7 +173,7 @@ public partial class SettingsWindow
     {
         private readonly Brush _light;
         private Spot(FrameworkElement on) : base(on) { IsHitTestVisible = false; _light = on.TryFindResource("Brush.Track") as Brush ?? Brushes.Gray; }
-        protected override void OnRender(DrawingContext dc) => dc.DrawRoundedRectangle(_light, null, new Rect(-8, -5, AdornedElement.RenderSize.Width + 16, AdornedElement.RenderSize.Height + 10), 9, 9);
+        protected override void OnRender(DrawingContext dc) => dc.DrawRoundedRectangle(_light, null, new Rect(-8, 0, AdornedElement.RenderSize.Width + 16, AdornedElement.RenderSize.Height), 9, 9);
 
         public static void Show(FrameworkElement on)
         {
@@ -184,37 +187,61 @@ public partial class SettingsWindow
         }
     }
 
-    // ---------- the parts of a page that features bring, and Reset ----------
+    // ---------- the parts of a page that features bring ----------
     private readonly HashSet<string> _withPanels = new();
 
     private void AddPanels(string page)
     {
         if (!_withPanels.Add(page) || FindName("Page" + page) is not StackPanel host) return;
         foreach (var (_, create) in FeaturePanels.All.Where(p => p.Page == page)) host.Children.Add(create());
-        if (SectionDefaults.Pages.ContainsKey(page)) host.Children.Add(ResetRow(page));
     }
 
-    private FrameworkElement ResetRow(string page)
+    // ---------- the top of a page: its name, and Reset ----------
+    private bool _sureToReset;
+
+    private void InitTop()
     {
-        string first = Loc.T("Reset this page");
-        var button = new Button { Content = first, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 18, 0, 6) };
-        button.SetResourceReference(StyleProperty, "FlatButton");
-        bool sure = false;
-        button.Click += (_, _) =>
+        // On the left the window's buttons are part of the side, above the search box; on the right they stay in the corner.
+        if (ButtonsLeft)
         {
-            if (!sure) { sure = true; button.Content = Loc.T("Click again to reset"); return; }
+            TopBar.Children.Remove(CaptionButtons);
+            DockPanel.SetDock(CaptionButtons, System.Windows.Controls.Dock.Top);
+            CaptionButtons.Margin = new Thickness(2, 5, 0, 13);
+            SidebarParts.Children.Insert(0, CaptionButtons);
+            ResetButton.Margin = new Thickness(0, 12, 30, 0);
+        }
+        // The name of the page is above it now. Its own title stays for the search, without taking room.
+        foreach (var page in SettingsPages.Children.OfType<StackPanel>())
+            if (page.Children.Count > 0 && page.Children[0] is TextBlock title && IsStyle(title, "SectionTitle"))
+                (title.Height, title.Margin, title.Opacity) = (0, new Thickness(), 0);
+
+        ResetButton.ToolTip = Loc.T("Puts the switches, sizes and places on this page back to how they were at first. What you added yourself stays.");
+        ResetButton.MouseLeave += (_, _) => AskReset(false);
+        ResetButton.Click += (_, _) =>
+        {
+            if (!_sureToReset) { AskReset(true); return; }
+            string page = (Nav.SelectedItem as ListBoxItem)?.Tag as string;
+            if (page == null || !SectionDefaults.Pages.ContainsKey(page)) return;
             if (_saveDebounce.IsEnabled) _saveDebounce.Stop();
             SectionDefaults.Reset(page, S);
             SettingsStore.Save();
             Close();   // a new window shows the new values everywhere
             App.Instance.ShowSettings(page);
         };
-        button.MouseLeave += (_, _) => { sure = false; button.Content = first; };
-        var hint = new TextBlock { Text = "Puts the switches, sizes and places on this page back to how they were at first. What you added yourself stays." };
-        hint.SetResourceReference(StyleProperty, "Hint");
-        var all = new StackPanel();
-        all.Children.Add(button);
-        all.Children.Add(hint);
-        return all;
+    }
+
+    private static bool ButtonsLeft => S.WindowControlsPosition == "Left";
+
+    private void AskReset(bool sure)
+    {
+        _sureToReset = sure;
+        ResetButton.Content = Loc.T(sure ? "Click again to reset" : "Reset this page");
+    }
+
+    private void ShowTitle(string page)
+    {
+        PageTitle.Text = PageName(page) is var name && FindName("Page" + page) is StackPanel { Children: [TextBlock title, ..] } && IsStyle(title, "SectionTitle") ? title.Text : name;
+        ResetButton.Visibility = SectionDefaults.Pages.ContainsKey(page) ? Visibility.Visible : Visibility.Collapsed;
+        AskReset(false);
     }
 }

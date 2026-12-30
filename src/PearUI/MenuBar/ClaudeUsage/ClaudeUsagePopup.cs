@@ -229,7 +229,7 @@ public sealed class ClaudeUsagePopup : BarPopup
             _ => "",
         };
         _note.Visibility = _note.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        _signIn.Visibility = usage.State is UsageState.NotSignedIn or UsageState.SignInExpired or UsageState.Refused ? Visibility.Visible : Visibility.Collapsed;
+        _signIn.Visibility = usage.NeedsSignIn ? Visibility.Visible : Visibility.Collapsed;
 
         // Without a sign-in there is nothing to sync, and the note above says what to do. An older reading still says how old it is when the sign-in ran out.
         _synced.Text = usage.State == UsageState.NotSignedIn || _signIn.Visibility == Visibility.Visible && view?.SyncedAt == null ? ""

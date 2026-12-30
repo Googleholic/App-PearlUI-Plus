@@ -55,6 +55,7 @@ internal sealed class ClaudeBarItem : InkElement
     private double? _week, _month;
     private int _working;
     private bool _needsYou;
+    private string _instead;
 
     public ClaudeBarItem() { Width = Narrow; Height = 22; }
 
@@ -64,7 +65,20 @@ internal sealed class ClaudeBarItem : InkElement
     {
         if (working == _working && needsYou == _needsYou) return;
         (_working, _needsYou) = (working, needsYou);
-        Width = Narrow + Shift;
+        Fit();
+    }
+
+    /// <summary>Words in the place of the bars, while there is no sign-in to ask with: empty bars would look like nothing was used. Null: the bars.</summary>
+    public void ShowInstead(string words)
+    {
+        if (words == _instead) return;
+        _instead = words;
+        Fit();
+    }
+
+    private void Fit()
+    {
+        Width = Shift + (_instead == null ? Narrow : LabelX + Math.Ceiling(Text(_instead).Width));
         InvalidateVisual();
     }
 
@@ -84,8 +98,16 @@ internal sealed class ClaudeBarItem : InkElement
             dc.DrawText(count, new(MarkSize + 3, (Height - count.Height) / 2));
         }
         dc.PushTransform(new TranslateTransform(Shift, 0));
-        Row(dc, 5.5, "W", _week);
-        Row(dc, 16.5, "M", _month);
+        if (_instead != null)
+        {
+            var words = Text(_instead);
+            dc.DrawText(words, new(LabelX, (Height - words.Height) / 2));
+        }
+        else
+        {
+            Row(dc, 5.5, "W", _week);
+            Row(dc, 16.5, "M", _month);
+        }
         dc.Pop();
     }
 

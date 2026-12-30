@@ -38,6 +38,8 @@ internal sealed class ClaudeUsageService
     public bool On => _stop != null;
     public bool Syncing { get; private set; }
     public UsageState State { get; private set; } = UsageState.Ok;
+    /// <summary>Nothing can be read until Claude Code is signed in again.</summary>
+    public bool NeedsSignIn => State is UsageState.NotSignedIn or UsageState.SignInExpired or UsageState.Refused;
     public ClaudeAccount Account { get; private set; }
     public UsageView View => _saved == null ? null : _saved.Ledger.View(DateTimeOffset.Now, _saved.Meter.CostSince);
 
@@ -88,7 +90,8 @@ internal sealed class ClaudeUsageService
         Account = account;
         Watch();
         Tell();
-        if (_saved.Ledger.LastAt == null) await SyncAsync();   // nothing to show yet
+        // Nothing to show yet, or it is old: a start is one of the moments to look, and tells whether the sign-in still works.
+        if (_saved.Ledger.LastAt == null || _saved.Ledger.AttemptAt is not { } last || (DateTimeOffset.Now - last).Duration() > Background) await SyncAsync();
     }
 
     private void Watch()

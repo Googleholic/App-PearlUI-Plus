@@ -83,7 +83,7 @@ public sealed class WallpaperPicker : StackPanel
         _scroll.ScrollChanged += (_, _) => LoadVisibleThumbs();
         Children.Add(_scroll);
 
-        var lockBox = new CheckBox { Content = Loc.T("Also use it as the lock screen picture"), IsChecked = _alsoLockScreen, Margin = new Thickness(2, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Center };
+        var lockBox = new CheckBox { Content = Loc.T("Also use it as the lock screen picture"), IsChecked = _alsoLockScreen, Margin = new Thickness(2, 10, 0, 10), HorizontalAlignment = HorizontalAlignment.Center };
         lockBox.SetResourceReference(Control.ForegroundProperty, "Brush.Text");
         lockBox.Click += (_, _) => _alsoLockScreen = lockBox.IsChecked == true;
         Children.Add(lockBox);

@@ -12,6 +12,7 @@ internal static class PanelParts
     {
         var inside = new StackPanel();
         foreach (var row in rows) inside.Children.Add(row);
+        inside.Margin = new Thickness(0, 6, 0, 6);   // the first and the last row keep off the edge of the card
         var card = new Border { Child = inside };
         card.SetResourceReference(FrameworkElement.StyleProperty, "Card");
         var head = new TextBlock { Text = label };
@@ -24,7 +25,7 @@ internal static class PanelParts
 
     public static CheckBox Check(string text, bool on, Action<bool> set, bool first = false)
     {
-        var box = new CheckBox { Content = text, IsChecked = on, Margin = new Thickness(0, first ? 0 : 12, 0, 0) };
+        var box = new CheckBox { Content = text, IsChecked = on, Margin = new Thickness(0, first ? 0 : 12, 0, 4) };
         box.Click += (_, _) => { set(box.IsChecked == true); SettingsStore.Save(); };
         return box;
     }
@@ -39,7 +40,7 @@ internal static class PanelParts
     /// <summary>A text box with its name before it. What was typed is taken over with Enter or when the box is left.</summary>
     public static Grid Field(string name, string value, Action<string> set)
     {
-        var line = new Grid { Margin = new Thickness(0, 8, 0, 0) };
+        var line = new Grid { Margin = new Thickness(0, 8, 0, 4) };
         line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
         line.ColumnDefinitions.Add(new ColumnDefinition());
         line.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 8, 0) });
