@@ -16,6 +16,17 @@ public partial class AppSettings
     /// <summary>The VPN's shield. Only there with Private Internet Access on this PC.</summary>
     public bool MenuBarShowVpn { get; set; } = true;
 
+    /// <summary>Status items that moved out of the right side: the item's key, and "left" or "center". Not in it: right.</summary>
+    public Dictionary<string, string> MenuBarZones { get; set; } = new();
+    /// <summary>Previous, play and next beside the song's name in the bar.</summary>
+    public bool MenuBarMediaControls { get; set; } = true;
+    /// <summary>The temperature in the bar, for the city of the Weather widget. Off by default: it asks the internet once an hour.</summary>
+    public bool MenuBarShowWeather { get; set; }
+    /// <summary>The player's bars and its edge move with the sound.</summary>
+    public bool MediaBars { get; set; } = true;
+    /// <summary>Timed lyrics in the player. Off by default: the song's name goes to lrclib.net.</summary>
+    public bool MediaLyrics { get; set; }
+
     /// <summary>The bar, Dock and widgets go out of sight while nobody uses the PC, and move by a pixel now and then. Off until switched on.</summary>
     public bool OledCare { get; set; }
     public int OledCareMinutes { get; set; } = 5;

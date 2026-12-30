@@ -59,60 +59,127 @@
     </shell:OverlayWindow.Resources>
 
     <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="SidebarColumn" Width="212"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            <RowDefinition Height="52"/>
+            <RowDefinition Height="40"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
+        <Grid.Resources>
+            <Style x:Key="SidebarItem" TargetType="ListBoxItem">
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Text}"/>
+                <Setter Property="Opacity" Value="0.8"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Border x:Name="Bd" CornerRadius="9" Padding="10,7" Margin="0,1" Background="Transparent">
+                                <ContentPresenter/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Hover}"/>
+                                    <Setter Property="Opacity" Value="1"/>
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Track}"/>
+                                    <Setter Property="Opacity" Value="1"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </Grid.Resources>
 
-        <!-- Top bar: the pages as a segmented control in the middle, window buttons at the right -->
-        <Grid x:Name="TopBar" Background="Transparent">
-            <Border HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="8" Padding="2" Background="{DynamicResource Brush.GlassCard}">
-                <ListBox x:Name="Nav" Background="Transparent" BorderThickness="0" Padding="0" SelectionChanged="Nav_SelectionChanged">
-                    <ListBox.ItemsPanel>
-                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
-                    </ListBox.ItemsPanel>
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text}"/>
-                            <Setter Property="Opacity" Value="0.75"/>
-                            <Setter Property="Cursor" Value="Hand"/>
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Bd" CornerRadius="6" Padding="12,5,12,6" Background="Transparent">
-                                            <ContentPresenter/>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Hover}"/>
-                                                <Setter Property="Opacity" Value="1"/>
-                                            </Trigger>
-                                            <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Track}"/>
-                                                <Setter Property="Opacity" Value="1"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-                    <ListBoxItem Tag="General"><TextBlock Text="General" FontSize="12.5"/></ListBoxItem>
-                <ListBoxItem Tag="MenuBar"><TextBlock Text="Menu Bar" FontSize="12.5"/></ListBoxItem>
-                <ListBoxItem Tag="Dock"><TextBlock Text="Dock" FontSize="12.5"/></ListBoxItem>
-                <ListBoxItem Tag="Desktop"><TextBlock Text="Desktop &amp; Stage" FontSize="12.5"/></ListBoxItem>
-                <ListBoxItem Tag="Wallpaper"><TextBlock Text="Wallpaper" FontSize="12.5"/></ListBoxItem>
-                <ListBoxItem Tag="Launcher"><TextBlock Text="Search" FontSize="12.5"/></ListBoxItem>
-                <ListBoxItem Tag="Shortcuts"><TextBlock Text="Shortcuts" FontSize="12.5"/></ListBoxItem>
-                <ListBoxItem Tag="Performance"><TextBlock Text="Performance" FontSize="12.5"/></ListBoxItem>
-                <ListBoxItem Tag="Support"><TextBlock Text="Support" FontSize="12.5"/></ListBoxItem>
-                <ListBoxItem Tag="About"><TextBlock Text="About" FontSize="12.5"/></ListBoxItem>
-                </ListBox>
-            </Border>
+        <!-- The side: search, and the pages -->
+        <Border x:Name="Sidebar" Grid.RowSpan="2" Margin="10,10,0,10" CornerRadius="14" Padding="8" Background="{DynamicResource Brush.GlassCard}"
+                BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="1">
+            <DockPanel>
+                <Grid x:Name="SearchArea" DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <TextBox x:Name="SearchBox" Padding="28,5,8,5"/>
+                    <shell:GlassIcon Text="&#xE721;" Size="14" Opacity="0.6" HorizontalAlignment="Left" Margin="10,0,0,0"/>
+                    <TextBlock x:Name="SearchHint" Text="Search settings" Opacity="0.5" Margin="32,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                </Grid>
+                <Grid>
+                    <ListBox x:Name="Nav" Background="Transparent" BorderThickness="0" Padding="0" SelectionChanged="Nav_SelectionChanged"
+                             ItemContainerStyle="{StaticResource SidebarItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBoxItem Tag="General">
+                            <StackPanel Orientation="Horizontal">
+                                <shell:GlassIcon Text="&#xE713;" Size="17" Margin="0,0,11,0"/>
+                                <TextBlock Text="General" FontSize="13" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="MenuBar">
+                            <StackPanel Orientation="Horizontal">
+                                <shell:GlassIcon Text="&#xE7C4;" Size="17" Margin="0,0,11,0"/>
+                                <TextBlock Text="Menu Bar" FontSize="13" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="Dock">
+                            <StackPanel Orientation="Horizontal">
+                                <shell:GlassIcon Text="&#xE90E;" Size="17" Margin="0,0,11,0"/>
+                                <TextBlock Text="Dock" FontSize="13" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="Desktop">
+                            <StackPanel Orientation="Horizontal">
+                                <shell:GlassIcon Text="&#xE7F4;" Size="17" Margin="0,0,11,0"/>
+                                <TextBlock Text="Desktop &amp; Stage" FontSize="13" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="Wallpaper">
+                            <StackPanel Orientation="Horizontal">
+                                <shell:GlassIcon Text="&#xE91B;" Size="17" Margin="0,0,11,0"/>
+                                <TextBlock Text="Wallpaper" FontSize="13" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="Launcher">
+                            <StackPanel Orientation="Horizontal">
+                                <shell:GlassIcon Text="&#xE721;" Size="17" Margin="0,0,11,0"/>
+                                <TextBlock Text="Search" FontSize="13" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="Shortcuts">
+                            <StackPanel Orientation="Horizontal">
+                                <shell:GlassIcon Text="&#xE765;" Size="17" Margin="0,0,11,0"/>
+                                <TextBlock Text="Shortcuts" FontSize="13" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="Performance">
+                            <StackPanel Orientation="Horizontal">
+                                <shell:GlassIcon Text="&#xE9D9;" Size="17" Margin="0,0,11,0"/>
+                                <TextBlock Text="Performance" FontSize="13" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="Support">
+                            <StackPanel Orientation="Horizontal">
+                                <shell:GlassIcon Text="&#xE897;" Size="17" Margin="0,0,11,0"/>
+                                <TextBlock Text="Support" FontSize="13" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="About">
+                            <StackPanel Orientation="Horizontal">
+                                <shell:GlassIcon Text="&#xE946;" Size="17" Margin="0,0,11,0"/>
+                                <TextBlock Text="About" FontSize="13" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                    </ListBox>
+                    <ListBox x:Name="Results" Background="Transparent" BorderThickness="0" Padding="0" Visibility="Collapsed" Focusable="False"
+                             ItemContainerStyle="{StaticResource SidebarItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                    <TextBlock x:Name="NoResults" Text="No settings found" Opacity="0.6" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,18,0,0" Visibility="Collapsed"/>
+                </Grid>
+            </DockPanel>
+        </Border>
+
+        <Grid x:Name="TopBar" Grid.Column="1" Background="Transparent">
             <StackPanel x:Name="CaptionButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"/>
         </Grid>
 
-        <ScrollViewer x:Name="PageScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="34,8,30,22">
+        <ScrollViewer x:Name="PageScroll" Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="26,4,30,22">
             <!-- Every page uses the full width of the window (text size never changes); only the sidebar grows a little. -->
             <Grid x:Name="SettingsPages" HorizontalAlignment="Stretch">
                 <!-- ================= General ================= -->

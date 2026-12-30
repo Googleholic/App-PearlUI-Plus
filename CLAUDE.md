@@ -24,3 +24,4 @@ Googleholic's own version of PearUI (a Mac-style menu bar, Dock, search and Cont
 - 22 Dec 2026: background checks are hourly or event driven (Server widget hourly plus on click); nothing polls every few seconds where Windows has an event.
 - 22 Dec 2026: nothing specific to the owner's PC (folders, drive names, project names) goes in defaults, tests or docs: the repo is public.
 - New features go in their own files with a switch in Settings and use the Liquid Glass parts; audit notes are in .orchestrator\notes (not in git).
+- 31 Dec 2026: other shells (GlassShell and the like) are for ideas only: build our own version, never copy their code, wording or artwork.

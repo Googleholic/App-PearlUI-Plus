@@ -5,6 +5,10 @@ PearlUI+ changes are listed first. Below them is the changelog of the original P
 ## PearlUI+ Unreleased
 
 ### Added
+- **A new player** under the now-playing item: a tab for each program that plays, bars that move with the sound and stand on the song's own line (click or drag it to go to that place), shuffle and repeat, and that program's own volume. Lyrics are there too, off until you switch them on in Settings → Menu Bar.
+- **Left, middle and right in the menu bar:** drag any item to a side, or right-click it. Previous, play and next sit beside the song's name while there is room.
+- **Weather in the menu bar** (off by default), with the next days when clicked.
+- **Settings has a sidebar and a search box** (Ctrl+F) that finds every setting and shows you where it is. The Menu Bar and Dock pages can be reset.
 - **Folders open at once:** Finder reads a folder while the pointer rests on it, and a new window's first folder while the window is being made. Cloud and network drives, and drives that may be asleep, are left out. Switch in Settings → Finder.
 - **Search is ready right after a start:** the list of file names is kept in a file in your own AppData folder between starts, used at once, and quietly checked against the drives a few minutes later.
 - **An instant index for this PC's drives** (off until you switch it on in Settings → Search): a small Windows service that reads the file table of built-in NTFS drives, so names and folder sizes are there at once and stay up to date. Windows tells it about changes; it does not keep asking.

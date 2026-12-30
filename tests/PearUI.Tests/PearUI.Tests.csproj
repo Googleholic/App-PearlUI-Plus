@@ -37,6 +37,12 @@
     <Compile Include="..\..\src\PearUI\Core\ICalDownload.cs" Link="Linked\ICalDownload.cs" />
     <Compile Include="..\..\src\PearUI\Core\SameProgram.cs" Link="Linked\SameProgram.cs" />
     <Compile Include="..\..\src\PearUI\Core\ICalExpansion.cs" Link="Linked\ICalExpansion.cs" />
+    <Compile Include="..\..\src\PearUI\MenuBar\BarZones.cs" Link="Linked\BarZones.cs" />
+    <Compile Include="..\..\src\PearUI\MenuBar\Media\PlayerNames.cs" Link="Linked\PlayerNames.cs" />
+    <Compile Include="..\..\src\PearUI\MenuBar\Media\SoundMath.cs" Link="Linked\SoundMath.cs" />
+    <Compile Include="..\..\src\PearUI\MenuBar\Media\LyricsText.cs" Link="Linked\LyricsText.cs" />
+    <Compile Include="..\..\src\PearUI\Settings\SettingsMatch.cs" Link="Linked\SettingsMatch.cs" />
+    <Compile Include="..\..\src\PearUI\Settings\SectionDefaults.cs" Link="Linked\SectionDefaults.cs" />
     <Compile Include="..\..\src\PearUI\MenuBar\ClockPlacement.cs" Link="Linked\ClockPlacement.cs" />
     <Compile Include="..\..\src\PearUI\Core\EnergySaverState.cs" Link="Linked\EnergySaverState.cs" />
     <Compile Include="..\..\src\PearUI\Shell\HotCornerGeometry.cs" Link="Linked\HotCornerGeometry.cs" />

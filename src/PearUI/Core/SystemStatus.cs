@@ -14,7 +14,7 @@ public record MediaDetail(string Title, string Artist, string Album, bool Playin
     bool? Shuffle, System.Windows.Media.Imaging.BitmapImage Art, bool CanPrevious, bool CanNext, bool CanSeek);
 
 /// <summary>Read and change system state: battery, network, radios, brightness, media, dark mode.</summary>
-public static class SystemStatus
+public static partial class SystemStatus
 {
     // ---------- battery ----------
     public static BatteryInfo GetBattery()
@@ -198,6 +198,7 @@ public static class SystemStatus
         {
             await InitMediaAsync();
             if (_mediaManager == null) return null;
+            if (ChosenSession() is { } chosen) return chosen;
             var cur = _mediaManager.GetCurrentSession();
             if (cur?.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing) return cur;
             var playing = _mediaManager.GetSessions().FirstOrDefault(s =>

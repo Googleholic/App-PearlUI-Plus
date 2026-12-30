@@ -60,6 +60,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
 
         LoadValues();
         WireEvents();
+        InitSidebar();
         Nav.SelectedIndex = 0;   // builds the first page: see BuildPage
 
         SourceInitialized += (_, _) => ApplyTitleBarTheme();
@@ -98,8 +99,7 @@ public partial class SettingsWindow : Shell.OverlayWindow
             case "Shortcuts": BuildTerminalCommands(); BuildShortcuts(); BuildTerminalKeys(); break;
             case "Performance": BuildServices(); break;
         }
-        if (FindName("Page" + page) is System.Windows.Controls.StackPanel host)
-            foreach (var (_, create) in FeaturePanels.All.Where(p => p.Page == page)) host.Children.Add(create());
+        AddPanels(page);
     }
 
     private void FillAllApps() => AllApps.ItemsSource = AppCatalog.Instance.Apps.ToList();

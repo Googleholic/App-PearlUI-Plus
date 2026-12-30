@@ -129,7 +129,7 @@ while ($true) {
         foreach (var key in _externalItems.Keys.Where(k => !found.ContainsKey(k)).ToList())
         {
             var (item, _) = _externalItems[key];
-            RightPanel.Children.Remove(item.Button);
+            PanelOf(item)?.Children.Remove(item.Button);
             _statusItems.Remove(item);
             _externalItems.Remove(key);
             _externalCommands.Remove(key);

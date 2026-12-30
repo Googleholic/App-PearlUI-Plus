@@ -12,6 +12,8 @@ internal static class FeaturePanels
         ("Desktop", Tiling.TilingPanel.Create),
         ("Desktop", Layouts.LayoutsPanel.Create),
         ("Desktop", Shell.OledCarePanel.Create),
+        ("MenuBar", MenuBar.MediaPanel.Places),
+        ("MenuBar", MenuBar.MediaPanel.Player),
         ("MenuBar", MenuBar.ActivitiesPanel.Create),
         ("MenuBar", MenuBar.ClaudeUsage.ClaudeUsagePanel.Create),
         ("MenuBar", MenuBar.Vpn.VpnPanel.Create),

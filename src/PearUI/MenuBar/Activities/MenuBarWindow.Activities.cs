@@ -96,14 +96,13 @@ public partial class MenuBarWindow
     {
         if (_activityShown == null || ActualWidth <= 0) return;
         var inf = new Size(double.PositiveInfinity, double.PositiveInfinity);
-        double full = WidthOf(true), others = RightWidthWithoutActivities();
-        bool crowded;
-        if (S.ClockCentered) crowded = !ClockPlacement.FitsCentered(ActualWidth, others + full, CenteredClockWidth);
-        else
-        {
-            LeftPanel.Measure(inf);
-            crowded = LeftPanel.DesiredSize.Width + others + full + 40 > ActualWidth;
-        }
+        double full = WidthOf(true);
+        var w = BarWidths(without: ActivityButton);
+        double song = MediaButton.Visibility == Visibility.Visible && MediaText.Visibility == Visibility.Visible ? MediaText.DesiredSize.Width : 0;
+        var here = ZoneOf(_statusItems.First(x => x.Button == ActivityButton));
+        var there = ZoneOf(_statusItems.First(x => x.Button == MediaButton));
+        double Side(BarZone zone, double width) => width + (here == zone ? full : 0) - (there == zone ? song : 0);
+        bool crowded = BarZones.Crowded(ActualWidth, Side(BarZone.Left, w.Left), Side(BarZone.Center, w.Center), Side(BarZone.Right, w.Right), here == BarZone.Left);
         bool folded = _activityLabel.Visibility != Visibility.Visible;
         double want = WidthOf(!crowded);
         if (crowded == folded) want = Math.Max(want, _activityWidth);
@@ -119,17 +118,6 @@ public partial class MenuBarWindow
             var content = (FrameworkElement)ActivityButton.Content;
             content.Measure(inf);
             return Math.Ceiling(content.DesiredSize.Width) + ActivityButton.Padding.Left + ActivityButton.Padding.Right;
-        }
-
-        double RightWidthWithoutActivities()
-        {
-            double w = RightPanel.Margin.Left + RightPanel.Margin.Right;
-            foreach (UIElement c in RightPanel.Children)
-            {
-                if (c == ActivityButton || c == ClockButton && S.ClockCentered) continue;
-                w += c.DesiredSize.Width;
-            }
-            return w - (MediaText.Visibility == Visibility.Visible ? MediaText.DesiredSize.Width : 0);
         }
     }
 

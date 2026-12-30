@@ -52,9 +52,10 @@ public partial class MenuBarWindow
         await UpdateVolumeAsync();
 
         await UpdateMediaAsync();
+        UpdateWeather();
         UpdateOverflowButton();
         // The items take another width than when the song's name was last fitted in.
-        var widths = (LeftPanel.ActualWidth, RightPanel.ActualWidth);
+        var widths = (LeftPanel.ActualWidth, RightPanel.ActualWidth + CenterHost.ActualWidth);
         if (widths != _fittedFor) { _fittedFor = widths; FitMedia(); }
     }
 
@@ -79,7 +80,7 @@ public partial class MenuBarWindow
 
     /// <summary>
     /// The song's name is only shown while there is room for it. When the app menus on the left and the items on the right
-    /// would run into each other, only the play or pause icon is left.
+    /// would run into each other, it goes, then the buttons, and only the play or pause icon is left.
     /// </summary>
     private void FitMedia()
     {
@@ -87,21 +88,11 @@ public partial class MenuBarWindow
         {
             FitActivities();
             if (MediaButton.Visibility != Visibility.Visible || ActualWidth <= 0) return;
-            MediaText.Visibility = Visibility.Visible;   // measure with the name in place
-            var inf = new Size(double.PositiveInfinity, double.PositiveInfinity);
-            LeftPanel.Measure(inf);
-            RightPanel.Measure(inf);
-            bool crowded;
-            if (SettingsStore.Current.ClockCentered)
-            {
-                // the song's name gives way first, so the clock can stay in the middle
-                double right = RightPanel.DesiredSize.Width;
-                if (RightPanel.Children.Contains(ClockButton)) right -= ClockButton.DesiredSize.Width;
-                crowded = !ClockPlacement.FitsCentered(ActualWidth, right, CenteredClockWidth);
-            }
-            else crowded = LeftPanel.DesiredSize.Width + RightPanel.DesiredSize.Width + 40 > ActualWidth;
-            MediaText.Visibility = crowded ? Visibility.Collapsed : Visibility.Visible;
-            MediaGlyph.Margin = crowded ? new Thickness(0) : new Thickness(0, 0, 6, 0);
+            var song = _statusItems.First(x => x.Button == MediaButton);
+            bool Fits() { var w = BarWidths(); return !BarZones.Crowded(ActualWidth, w.Left, w.Center, w.Right, ZoneOf(song) == BarZone.Left); }
+            // The name gives way before the buttons, so that something in the middle can stay there; then the buttons go too.
+            DressMedia(name: true, S.MenuBarMediaControls);
+            if (!Fits()) { DressMedia(name: false, S.MenuBarMediaControls); if (S.MenuBarMediaControls && !Fits()) DressMedia(name: false, buttons: false); }
         }
         catch (Exception quiet) { ErrorLog.Note(quiet); }
     }
@@ -160,6 +151,7 @@ public partial class MenuBarWindow
         {
             MediaButton.Visibility = Visibility.Visible;
             MediaGlyph.Text = media.Playing ? "" : "";
+            if (_mediaPlay != null) _mediaPlay.Text = media.Playing ? "\uE769" : "\uE768";
             MediaText.Text = string.IsNullOrWhiteSpace(media.Artist) ? media.Title : $"{media.Title} — {media.Artist}";
         }
         else MediaButton.Visibility = Visibility.Collapsed;

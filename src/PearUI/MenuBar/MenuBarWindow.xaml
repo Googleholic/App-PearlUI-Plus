@@ -19,6 +19,8 @@
                     </Canvas>
                 </Viewbox>
             </Button>
+            <!-- status items moved to the left: before the app's menus, so that they stay where they are when another app comes to the front -->
+            <StackPanel x:Name="LeftItems" Orientation="Horizontal"/>
             <Button x:Name="AppNameButton" Style="{StaticResource BarButton}" Click="AppMenu_Click" Padding="8,0">
                 <TextBlock x:Name="AppNameText" Text="Desktop" FontWeight="Bold" FontSize="13"/>
             </Button>
@@ -46,10 +48,11 @@
                 </Border>
             </Button>
             <Button x:Name="ActivityButton" Style="{StaticResource BarButton}" Visibility="Collapsed" Click="Activity_Click"/>
-            <Button x:Name="MediaButton" Style="{StaticResource BarButton}" Visibility="Collapsed" Click="Media_Click" MaxWidth="220">
+            <Button x:Name="MediaButton" Style="{StaticResource BarButton}" Visibility="Collapsed" Click="Media_Click" MaxWidth="290">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock x:Name="MediaGlyph" Style="{StaticResource Icon}" Text="&#xE768;" FontSize="11" Margin="0,0,6,0"/>
-                    <TextBlock x:Name="MediaText" TextTrimming="CharacterEllipsis" FontSize="12" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="MediaText" TextTrimming="CharacterEllipsis" FontSize="12" VerticalAlignment="Center" MaxWidth="185"/>
+                    <StackPanel x:Name="MediaControls" Orientation="Horizontal" Margin="6,0,-4,0" Visibility="Collapsed"/>
                 </StackPanel>
             </Button>
             <Button x:Name="MicButton" Style="{StaticResource BarButton}" Visibility="Collapsed" Click="Mic_Click" ToolTip="Microphone">
@@ -107,8 +110,8 @@
             </Button>
         </StackPanel>
 
-        <!-- ============ Middle: the clock moves here while "Show the clock in the middle" is on and fits (PlaceClock) ============ -->
-        <Border x:Name="CenterHost" Grid.ColumnSpan="2" HorizontalAlignment="Center"/>
+        <!-- ============ Middle: status items moved here, and the clock while "Show the clock in the middle" is on, as long as they fit (PlaceClock) ============ -->
+        <StackPanel x:Name="CenterHost" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Center"/>
 
         <!-- hairline at the bottom edge -->
         <Border Grid.ColumnSpan="2" VerticalAlignment="Bottom" Height="1" Background="{DynamicResource Brush.Separator}"

@@ -56,6 +56,7 @@ public partial class MenuBarWindow : OverlayWindow
         AppNameButton.MouseEnter += Title_MouseEnter;
         SizeChanged += (_, _) => { FitMedia(); PlaceClock(SettingsStore.Current); };
         RightPanel.SizeChanged += (_, _) => PlaceClockSoon();
+        CenterHost.SizeChanged += (_, _) => PlaceClockSoon();
         ClockText.SizeChanged += (_, _) => PlaceClockSoon();
         Loaded += OnLoaded;
         Closed += OnClosed;
@@ -200,8 +201,8 @@ public partial class MenuBarWindow : OverlayWindow
         _popup = popup;
         _popupOwner = owner;
         var pt = AnchorPoint(owner);
-        // A clock in the middle of the bar opens its calendar centred under it; anywhere else a popup starts at its button's left edge.
-        if (owner == ClockButton && CenterHost.Child == ClockButton && PresentationSource.FromVisual(owner) != null)
+        // In the middle of the bar a popup (the clock's calendar) opens centred under its button; anywhere else a popup starts at its button's left edge.
+        if (CenterHost.Children.Contains(owner) && PresentationSource.FromVisual(owner) != null)
         {
             var middle = owner.PointToScreen(new Point(owner.ActualWidth / 2, 0));
             popup.ShowAt((int)middle.X, (int)pt.Y + 4, centered: true);

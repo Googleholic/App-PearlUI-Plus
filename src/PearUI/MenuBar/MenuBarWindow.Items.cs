@@ -42,6 +42,7 @@ public partial class MenuBarWindow
             new("volume", VolumeButton, "Sound", "", () => Volume_Click(VolumeButton, null)),
             new("notifications", NotificationsButton, "Notifications", "", () => Notifications_Click(NotificationsButton, null)),
             new("input", InputButton, "Input method", "", () => Input_Click(InputButton, null)),
+            new("weather", MakeWeatherButton(), "Weather", "\uE706", () => Weather_Click(_weatherButton, null)),
             new("search", SearchButton, "Search", "", () => Search_Click(SearchButton, null)),
             new("controlcenter", ControlCenterButton, "Control Center", "", () => ControlCenter_Click(ControlCenterButton, null)),
         };
@@ -55,14 +56,15 @@ public partial class MenuBarWindow
         ItemsChanged += ApplyItemLayout;
         ApplyItemLayout();
         InitActivities();
+        InitMediaControls();
     }
 
     private void WireStatusItem(StatusItem it)
     {
-        it.Button.PreviewMouseLeftButtonDown += (_, e) => { _dragCandidate = it; _dragStart = e.GetPosition(RightPanel); _dragMoved = false; };
+        it.Button.PreviewMouseLeftButtonDown += (_, e) => { _dragCandidate = it; _dragStart = e.GetPosition(Root); _dragMoved = false; };
         it.Button.PreviewMouseMove += (_, e) => DragMove(it, e);
         it.Button.PreviewMouseLeftButtonUp += (_, e) => DragEnd(it, e);
-        it.Button.LostMouseCapture += (_, _) => { if (_dragMoved && _dragCandidate == it) DragEnd(it, null); };
+        it.Button.LostMouseCapture += (_, _) => { if (_dragMoved && !_changingSides && _dragCandidate == it) DragEnd(it, null); };
         if (it.Key == "input")
         {
             // Only the input chip needs this: defer opening past the right-click message cycle and debounce duplicate right-button-up
@@ -94,11 +96,24 @@ public partial class MenuBarWindow
         entries.Add(Item("Move Left", () => MoveBy(item, -1)));
         entries.Add(Item("Move Right", () => MoveBy(item, 1)));
         entries.Add(null);
+        var zone = ZoneOf(item);
+        if (zone != BarZone.Left) entries.Add(Item("Move to the Left Side", () => MoveTo(item, BarZone.Left)));
+        if (zone != BarZone.Center) entries.Add(Item("Move to the Middle", () => MoveTo(item, BarZone.Center)));
+        if (zone != BarZone.Right) entries.Add(Item("Move to the Right Side", () => MoveTo(item, BarZone.Right)));
+        entries.Add(null);
         entries.Add(Item("Hide in Menu Bar", () => Hide(item.Key)));
         return entries;
     }
 
-    private List<StatusItem> Visible() => _statusItems.Where(i => RightPanel.Children.Contains(i.Button)).OrderBy(i => RightPanel.Children.IndexOf(i.Button)).ToList();
+    private static BarZone ZoneOf(StatusItem item) => BarZones.Of(S.MenuBarZones, item.Key);
+
+    /// <summary>The panel an item is in now, or null while it is hidden.</summary>
+    private Panel PanelOf(StatusItem item) => new Panel[] { LeftItems, CenterHost, RightPanel }.FirstOrDefault(p => p.Children.Contains(item.Button));
+
+    private List<StatusItem> In(Panel panel) => _statusItems.Where(i => panel.Children.Contains(i.Button)).OrderBy(i => panel.Children.IndexOf(i.Button)).ToList();
+
+    /// <summary>The items in the bar, from left to right.</summary>
+    private List<StatusItem> Visible() => In(LeftItems).Concat(In(CenterHost)).Concat(In(RightPanel)).ToList();
 
     private void ApplyItemLayout()
     {
@@ -106,14 +121,38 @@ public partial class MenuBarWindow
         var order = S.MenuBarOrder ?? new();
         var ordered = _statusItems.OrderBy(i => { int k = order.IndexOf(order.Contains(i.Key) ? i.Key : i.Key switch { "activity" => "media", "claude" or "vpn" or "webvalue" => "wifi", _ => i.Key }); return k < 0 ? 1000 + _statusItems.IndexOf(i) : k; }).ToList();
 
+        foreach (var i in _statusItems) PanelOf(i)?.Children.Remove(i.Button);
         var panel = RightPanel.Children;
-        foreach (var i in _statusItems) panel.Remove(i.Button);
         panel.Remove(_overflowButton);
         int pos = panel.IndexOf(BackgroundButton) + 1;
         panel.Insert(pos++, _overflowButton);
-        foreach (var i in ordered) if (!hidden.Contains(i.Key)) panel.Insert(pos++, i.Button);
+
+        // The clock is the last thing at the right end, or among the items in the middle.
+        bool clockInMiddle = _centerFits && S.ClockCentered;
+        if (clockInMiddle != CenterHost.Children.Contains(ClockButton))
+        {
+            if (clockInMiddle) { panel.Remove(ClockButton); CenterHost.Children.Add(ClockButton); }
+            else { CenterHost.Children.Remove(ClockButton); panel.Add(ClockButton); }
+            DressClock(clockInMiddle);
+        }
+        int beforeClock = 0;
+        foreach (var i in ordered)
+        {
+            if (hidden.Contains(i.Key)) continue;
+            switch (ZoneOf(i))
+            {
+                case BarZone.Left: LeftItems.Children.Add(i.Button); break;
+                case BarZone.Center when _centerFits:
+                    if (clockInMiddle && order.Contains(ClockKey) && order.IndexOf(i.Key) > order.IndexOf(ClockKey)) CenterHost.Children.Add(i.Button);
+                    else CenterHost.Children.Insert(beforeClock++, i.Button);
+                    break;
+                default: panel.Insert(pos++, i.Button); break;
+            }
+        }
         UpdateOverflowButton();
     }
+
+    private const string ClockKey = "clock";   // in the saved order, for the items in the middle that stand after it
 
     /// <summary>The button for the hidden items shows only while one of them has something to show (a microphone item, say, only exists while it is in use).</summary>
     private void UpdateOverflowButton()
@@ -132,7 +171,9 @@ public partial class MenuBarWindow
     private void SaveLayout()
     {
         var hidden = S.MenuBarHidden ?? new();
-        S.MenuBarOrder = Visible().Select(i => i.Key).Concat(_statusItems.Where(i => hidden.Contains(i.Key)).Select(i => i.Key)).ToList();
+        IEnumerable<string> Keys(Panel panel) => panel.Children.Cast<UIElement>().Select(b => b == ClockButton ? ClockKey : _statusItems.FirstOrDefault(i => i.Button == b)?.Key).Where(k => k != null);
+        var clock = CenterHost.Children.Contains(ClockButton) ? new string[0] : new[] { ClockKey };   // at the right end its place is fixed
+        S.MenuBarOrder = Keys(LeftItems).Concat(Keys(CenterHost)).Concat(Keys(RightPanel).Except(clock)).Concat(_statusItems.Where(i => hidden.Contains(i.Key)).Select(i => i.Key)).ToList();
         SettingsStore.Save(raiseEvent: false);
         ItemsChanged?.Invoke();
     }
@@ -153,44 +194,67 @@ public partial class MenuBarWindow
 
     private void MoveBy(StatusItem item, int delta)
     {
-        var list = Visible();
+        if (PanelOf(item) is not { } panel) return;
+        var list = In(panel);
         int i = list.IndexOf(item), j = i + delta;
         if (i < 0 || j < 0 || j >= list.Count) return;
-        var panel = RightPanel.Children;
-        int target = panel.IndexOf(list[j].Button);
-        panel.Remove(item.Button);
-        panel.Insert(target, item.Button);
+        int target = panel.Children.IndexOf(list[j].Button);
+        panel.Children.Remove(item.Button);
+        panel.Children.Insert(target, item.Button);
         SaveLayout();
+    }
+
+    private void MoveTo(StatusItem item, BarZone zone)
+    {
+        S.MenuBarZones = BarZones.With(S.MenuBarZones, item.Key, zone);
+        SettingsStore.Save(raiseEvent: false);
+        ItemsChanged?.Invoke();
     }
 
     // ---------- dragging ----------
     private void DragMove(StatusItem item, MouseEventArgs e)
     {
         if (_dragCandidate != item || e.LeftButton != MouseButtonState.Pressed) return;
-        var p = e.GetPosition(RightPanel);
+        double x = e.GetPosition(Root).X;
         if (!_dragMoved)
         {
-            if (Math.Abs(p.X - _dragStart.X) < 6) return;
+            if (Math.Abs(x - _dragStart.X) < 6) return;
             _dragMoved = true;
+            _dragZone = null;
             _popup?.CloseMenu();
             _openMenu?.CloseMenu();
             item.Button.CaptureMouse();
             item.Button.Opacity = 0.55;
         }
 
-        var panel = RightPanel.Children;
-        var others = Visible().Where(i => i != item && i.Button.Visibility == Visibility.Visible).ToList();
-        int before = others.Count(o => o.Button.TranslatePoint(new Point(o.Button.ActualWidth / 2, 0), RightPanel).X < p.X);
-        // past the last item: before the clock, or at the end while the clock sits in the middle of the bar
-        int target = before < others.Count ? panel.IndexOf(others[before].Button)
-            : panel.Contains(ClockButton) ? panel.IndexOf(ClockButton) : panel.Count;
+        // The item itself doesn't count, or the side it is on would grow with it and never let it go.
+        var rightItems = RightPanel.Children.Cast<FrameworkElement>().Where(c => c != item.Button && c.Visibility == Visibility.Visible).ToList();
+        double rightStart = rightItems.Count == 0 ? ActualWidth : rightItems[0].TranslatePoint(new Point(), Root).X - item.Button.ActualWidth / 2;
+        double middle = CenterHost.ActualWidth - (CenterHost.Children.Contains(item.Button) ? item.Button.ActualWidth : 0);
+        var zone = BarZones.At(x, ActualWidth, Math.Max(0, middle), rightStart);
+        _dragZone = zone;
+        Panel into = zone switch { BarZone.Left => LeftItems, BarZone.Center => CenterHost, _ => RightPanel };
+
+        var panel = into.Children;
+        var others = panel.Cast<FrameworkElement>().Where(c => c != item.Button && c.Visibility == Visibility.Visible
+            && (_statusItems.Any(i => i.Button == c) || zone == BarZone.Center && c == ClockButton)).ToList();
+        int before = others.Count(o => o.TranslatePoint(new Point(o.ActualWidth / 2, 0), Root).X < x);
+        // past the last item: on the right before the clock, which is always last there
+        int target = before < others.Count ? panel.IndexOf(others[before])
+            : zone == BarZone.Right && panel.Contains(ClockButton) ? panel.IndexOf(ClockButton) : panel.Count;
         int cur = panel.IndexOf(item.Button);
-        if (target > cur) target--;
+        if (cur >= 0 && target > cur) target--;
         if (target == cur) return;
-        panel.Remove(item.Button);
+        _changingSides = true;   // out of the bar for a moment: that is not the end of the drag
+        if (cur >= 0) panel.RemoveAt(cur); else PanelOf(item)?.Children.Remove(item.Button);
         panel.Insert(target, item.Button);
-        RightPanel.UpdateLayout();
+        if (!item.Button.IsMouseCaptured) item.Button.CaptureMouse();
+        _changingSides = false;
+        Root.UpdateLayout();
     }
+
+    private BarZone? _dragZone;
+    private bool _changingSides;
 
     private void DragEnd(StatusItem item, MouseButtonEventArgs e)
     {
@@ -201,7 +265,9 @@ public partial class MenuBarWindow
         item.Button.Opacity = 1;
         item.Button.ReleaseMouseCapture();
         if (e != null) e.Handled = true;
+        if (_dragZone is { } zone) S.MenuBarZones = BarZones.With(S.MenuBarZones, item.Key, zone);
         SaveLayout();
+        PlaceClockSoon();
     }
 
     private Point AnchorPoint(Button owner)
