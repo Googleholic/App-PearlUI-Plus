@@ -235,6 +235,7 @@ public partial class DockWindow : OverlayWindow
         if (!_sliding) _slideY = _concealed ? ConcealOffset : 0;
         if (SlidesWindow) { HideOffset.BeginAnimation(TranslateTransform.YProperty, null); HideOffset.Y = 0; }
         else if (!_sliding) HideOffset.Y = _slideY;   // the displays were rearranged: one is below this one now
+        GlassTop = SlidesWindow ? _winTopPx : null;
         PlacePx(_winLeftPx, SlideTopPx, _screen.Bounds.Width, h);
         Width = _screen.Bounds.Width / _scale;
         Height = WindowHeightDip;

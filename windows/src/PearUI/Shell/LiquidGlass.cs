@@ -200,7 +200,11 @@ public static class LiquidGlass
             _blurs = c.CreateContainerVisual();
             _root.Children.InsertAtBottom(_blurs);
             _lens = LiquidLens.Glass.TryCreate(c);
-            if (_lens != null) _root.Children.InsertAtTop(_lens.Root);
+            if (_lens != null)
+            {
+                _root.Children.InsertAtTop(_lens.Root);
+                _lens.FrozenChanged = () => { if (!_disposed) _blurs.IsVisible = !_lens.Frozen; };   // under a picture that stays, the blur is only work
+            }
 
             // To Windows a menu or tooltip is part of the window it was opened from, so glass over that window showed the menu's own text in it.
             // Popups are topmost and WPF closes them itself: they can do without an owner.
@@ -319,7 +323,7 @@ public static class LiquidGlass
                 if (!show)
                 {
                     if (_shown) Win32.SetWindowPos(_hwnd, IntPtr.Zero, 0, 0, 0, 0, 0x0080 | Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE);
-                    if (_shown) { _lens?.Hide(); _target.Root = null; _shown = false; RefreshSources(); }   // a hidden popup costs nothing
+                    if (_shown) { _lens?.Hide(keep: _window is OverlayWindow { GlassTop: not null }); _target.Root = null; _shown = false; RefreshSources(); }   // a hidden popup costs nothing
                     return;
                 }
                 if (!Win32.GetWindowRect(_src.Handle, out var r)) return;
@@ -329,7 +333,9 @@ public static class LiquidGlass
                 if (_shown && below && _placed.Left == r.Left && _placed.Top == r.Top && _placed.Right == r.Right && _placed.Bottom == r.Bottom) return;
                 Win32.SetWindowPos(_hwnd, _src.Handle, r.Left - room, r.Top - room, r.Width + 2 * room, r.Height + 2 * room, flags);
                 bool sameSize = _shown && _placed.Width == r.Width && _placed.Height == r.Height;
+                var before = Behind;
                 _placed = r;
+                if (sameSize && below && before.Equals(Behind)) return;   // a step of a slide: the picture stays the same
                 if (!_shown) _target.Root = _root;
                 _shown = true;
                 RefreshSources();   // also when only moved: it may have come over, or left, other glass
@@ -339,6 +345,10 @@ public static class LiquidGlass
         }
 
         private Win32.RECT _placed;
+
+        /// <summary>The part of the screen it shows: where the window is, or where it comes to rest.</summary>
+        private Win32.RECT Behind => _window is OverlayWindow { GlassTop: { } top }
+            ? new Win32.RECT { Left = _placed.Left, Top = top, Right = _placed.Right, Bottom = top + _placed.Height } : _placed;
 
         /// <summary>
         /// Glass never shows itself, nor other glass that touches it: the two would show each other for ever. Only what touches counts, so
@@ -351,12 +361,19 @@ public static class LiquidGlass
             if (_lens == null || !_shown) return;
             var without = new List<IntPtr>();
             int room = (int)(ShadowRoom * (_src.CompositionTarget?.TransformToDevice.M11 ?? 1));
+            var here = Behind;
             foreach (var s in Surfaces.Values)
-                if (s._shown && s._placed.Left < _placed.Right + 2 * room && s._placed.Right > _placed.Left - 2 * room &&
-                    s._placed.Top < _placed.Bottom + 2 * room && s._placed.Bottom > _placed.Top - 2 * room) { without.Add(s._hwnd); without.Add(s._src.Handle); }
+                if (s._shown && s.Behind is var there && there.Left < here.Right + 2 * room && there.Right > here.Left - 2 * room &&
+                    there.Top < here.Bottom + 2 * room && there.Bottom > here.Top - 2 * room) { without.Add(s._hwnd); without.Add(s._src.Handle); }
             if (!without.Contains(_hwnd)) { without.Add(_hwnd); without.Add(_src.Handle); }
             without.AddRange(Core.ScreenBrightness.DimWindows);
-            _lens.Show(new Win32.RECT { Left = _placed.Left - room, Top = _placed.Top - room, Right = _placed.Right + room, Bottom = _placed.Bottom + room }, without);
+            if (_window is OverlayWindow o)
+            {
+                without.AddRange(o.GlassWithout);
+                _lens.Still = o.GlassStill;
+            }
+            _lens.Show(new Win32.RECT { Left = here.Left - room, Top = here.Top - room, Right = here.Right + room, Bottom = here.Bottom + room }, without);
+            _blurs.IsVisible = !_lens.Frozen;
         }
 
         private IntPtr Hook(IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled)

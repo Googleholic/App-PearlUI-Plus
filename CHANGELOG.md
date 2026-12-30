@@ -67,6 +67,8 @@ PearlUI+ changes are listed first. Below them is the changelog of the original P
 - **Activity Monitor's Quit only asks**; Force Quit never ends a part of Windows or PearlUI+.
 
 ### Fixed
+- **Snap zones:** the window you drag no longer shows a second time through the glass, and the drag stays smooth while the zones show.
+- **The Dock slides in more smoothly:** its glass keeps one picture on the way instead of a new one for every step.
 - **The Dock, All Apps and the zone editor are drawn by the graphics card** instead of being copied through the processor for every picture: All Apps opens more smoothly. Clicks beside and above the Dock still reach what is behind it.
 - The list of workspaces and desktops stays open when the … of a row opens its menu.
 - **Dragging a window over the snap zones is smooth**, also on a very wide display: the zones are drawn by the graphics card, follow the pointer with every picture, and are ready before the first drag.

@@ -174,7 +174,15 @@ internal static unsafe class LiquidLens
                 var screen = System.Windows.Forms.SystemInformation.VirtualScreen;
                 if (_without == null || _shell != GetShellWindow() || !_without.SequenceEqual(without) || screen.Left != _desktop.Left || screen.Top != _desktop.Top || screen.Right != _desktop.Right || screen.Bottom != _desktop.Bottom)
                     ShowDesktop(without);
-                _desktopHolder.Offset = new Vector3(_desktop.Left - area.Left, _desktop.Top - area.Top, 0);
+                if (Still && !Frozen && _pictured && _session != null) Freeze();
+                if (Frozen)
+                {
+                    if (Still && _without != null && _without.SequenceEqual(without) && area.Width == _width && area.Height == _height &&
+                        _desktopHolder.Offset == new Vector3(_desktop.Left - area.Left, _desktop.Top - area.Top, 0)) return;
+                    Thaw();
+                }
+                var place = new Vector3(_desktop.Left - area.Left, _desktop.Top - area.Top, 0);
+                if (_desktopHolder.Offset != place) _desktopHolder.Offset = place;
 
                 int w = Math.Max(area.Width, 1), h = Math.Max(area.Height, 1);
                 bool resized = w != _width || h != _height;
@@ -229,9 +237,38 @@ internal static unsafe class LiquidLens
             _frames = Direct3D11CaptureFramePool.CreateFreeThreaded(_drawDevice, DirectXPixelFormat.B8G8R8A8UIntNormalized, 2, new Windows.Graphics.SizeInt32 { Width = _width, Height = _height });
             _session = _frames.CreateCaptureSession(item);
             _pace = 0;
+            _started = Environment.TickCount64;
+            _pictured = false;
             Rest(false);
             _frames.FrameArrived += OnFrame;
             _session.StartCapture();
+        }
+
+        /// <summary>Keep the picture once there is one: see OverlayWindow.GlassStill.</summary>
+        public bool Still;
+        public bool Frozen { get; private set; }
+        public Action FrozenChanged;
+        private const int Settles = 200;   // ms: the first pictures can come before DWM has drawn the desktop in them
+        private readonly System.Windows.Threading.Dispatcher _dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+        private long _started;
+        private volatile bool _pictured;
+
+        /// <summary>No more pictures, and nothing left for DWM to keep up to date; the glass stays as it was last drawn.</summary>
+        private void Freeze()
+        {
+            if (Frozen || !_pictured) return;
+            StopCapture(forget: false);
+            Frozen = true;
+            _holder.IsVisible = false;
+            FrozenChanged?.Invoke();
+        }
+
+        private void Thaw()
+        {
+            if (!Frozen) return;
+            Frozen = false;
+            _holder.IsVisible = true;
+            FrozenChanged?.Invoke();
         }
 
         /// <summary>Glass that is always on screen: look less often while nothing behind it moves. A menu is open too briefly for that to matter.</summary>
@@ -284,6 +321,11 @@ internal static unsafe class LiquidLens
                         if (changed && (!_resting || _streak > 1)) Rest(false);   // not for a single blink of a text cursor
                         else if (StaysOpen && Environment.TickCount64 - _lastChange > 400) Rest(true);
                         Marshal.Release(texture);
+                        if (!_pictured && Environment.TickCount64 - _started >= Settles)
+                        {
+                            _pictured = true;
+                            if (Still) _dispatcher.BeginInvoke(() => { if (Still && _session != null) Freeze(); });
+                        }
                     }
                 }
                 catch (Exception ex) { Note(ex); }   // closed meanwhile
@@ -291,14 +333,23 @@ internal static unsafe class LiquidLens
         }
 
         /// <summary>A hidden popup costs nothing.</summary>
-        public void Hide()
+        /// <param name="keep">It comes back at the same place, sliding: it then starts with the picture it had.</param>
+        public void Hide(bool keep = false)
+        {
+            if (keep && _pictured) { Freeze(); return; }
+            StopCapture(forget: true);
+            _pictured = false;
+            Thaw();
+        }
+
+        private void StopCapture(bool forget)
         {
             GraphicsCaptureSession session;
             Direct3D11CaptureFramePool frames;
             lock (_drawing)
             {
                 (session, frames, _session, _frames) = (_session, _frames, null, null);
-                if (_native != IntPtr.Zero) PearGlassForget(_native);
+                if (forget && _native != IntPtr.Zero) PearGlassForget(_native);
             }
             if (frames != null) frames.FrameArrived -= OnFrame;
             session?.Dispose();

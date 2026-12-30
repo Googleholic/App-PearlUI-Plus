@@ -59,7 +59,16 @@ public partial class DockWindow
         if (_concealed == concealed) return;
         _concealed = concealed;
         if (!concealed) _lastInside = DateTime.UtcNow;
-        if (SlidesWindow) { SlideWindow(concealed); StartRendering(0.35); return; }
+        if (SlidesWindow)
+        {
+            GlassTop = _winTopPx;
+            GlassStill = true;   // until it has arrived
+            // Its glass takes a moment to start: before the first step, not in the middle of the slide.
+            if (!concealed && Plate.Visibility != Visibility.Visible) { Plate.Visibility = Visibility.Visible; LiquidGlass.Refresh(Handle); }
+            SlideWindow(concealed);   // only the window moves: drawing the Dock as well would hold up the steps
+            return;
+        }
+        (GlassTop, GlassStill) = (null, false);
         var anim = new DoubleAnimation(concealed ? ConcealOffset : 0, TimeSpan.FromMilliseconds(concealed ? 260 : 200))
         {
             EasingFunction = new CubicEase { EasingMode = concealed ? EasingMode.EaseIn : EasingMode.EaseOut },
@@ -133,6 +142,7 @@ public partial class DockWindow
         Win32.SetWindowPos(Handle, IntPtr.Zero, _winLeftPx, SlideTopPx, 0, 0, Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE | Win32.SWP_NOOWNERZORDER);
         if (!done) return true;
         _sliding = false;
+        if (GlassStill && !_concealed) { GlassStill = false; LiquidGlass.Refresh(Handle); }
         if (!SlidesWindow) HideOffset.Y = _slideY;   // a display was put below this one meanwhile
         Layout(false);   // the glass goes when the Dock is away
         return false;

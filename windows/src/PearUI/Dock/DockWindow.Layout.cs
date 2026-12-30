@@ -227,7 +227,7 @@ public partial class DockWindow
         if (LiquidGlass.GetRadius(Plate) > 0)
         {
             // Slid away: no glass at all, so a hidden Dock costs nothing.
-            Plate.Visibility = Offset >= ConcealOffset - 1 ? Visibility.Hidden : Visibility.Visible;
+            Plate.Visibility = Offset >= ConcealOffset - 1 && (_concealed || !SlidesWindow) ? Visibility.Hidden : Visibility.Visible;
             LiquidGlass.Refresh(Handle);
         }
         if (_backdrop == null || _backdrop.Handle == IntPtr.Zero) return;

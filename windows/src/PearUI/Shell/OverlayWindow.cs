@@ -40,6 +40,14 @@ public class OverlayWindow : Window
     public bool NoActivate { get; set; }
     /// <summary>A <see cref="SurfaceKind.Clear"/> window whose elements may still be <see cref="LiquidGlass"/>.</summary>
     public bool GlassBehind { get; protected set; }
+    /// <summary>For a window that slides: where its top comes to rest (px). The glass shows what is behind it there all the way, because a new
+    /// picture of the desktop for every step takes Windows longer than the step itself.</summary>
+    public int? GlassTop { get; protected set; }
+    /// <summary>Windows the glass leaves out of what it shows behind it, such as one that is dragged over it.</summary>
+    public IReadOnlyList<IntPtr> GlassWithout { get; protected set; } = Array.Empty<IntPtr>();
+    /// <summary>The glass keeps the picture it has instead of following what happens behind it. A live one makes Windows put the whole desktop
+    /// together again for every step of whatever moves, which halves the pictures it can show meanwhile.</summary>
+    public bool GlassStill { get; protected set; }
     private readonly bool _direct;   // see-through without being layered
     /// <summary>Hidden from the taskbar and Alt+Tab (right for popups and bars). Off for ordinary windows such as Settings.</summary>
     public bool ToolWindow { get; set; } = true;

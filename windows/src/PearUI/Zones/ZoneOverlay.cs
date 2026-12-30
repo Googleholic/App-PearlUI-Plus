@@ -20,7 +20,7 @@ internal sealed class ZoneOverlay : OverlayWindow
 
     public ZoneOverlay() : base(SurfaceKind.Clear, noActivate: true)
     {
-        GlassBehind = true;
+        GlassBehind = GlassStill = true;
         Topmost = false;
         WrapContent = false;
         Content = _canvas;
@@ -47,6 +47,7 @@ internal sealed class ZoneOverlay : OverlayWindow
             _leaving = false;
             if (what != _shown) Fill(screen, layout);
             _shown = what;
+            LeaveOut(dragged);
             if (!IsVisible) Show();
             // Right under the window in hand, over all others.
             Win32.SetWindowPos(Handle, dragged, screen.Work.X, screen.Work.Y, screen.Work.W, screen.Work.H, Win32.SWP_NOACTIVATE | Win32.SWP_SHOWWINDOW);
@@ -59,6 +60,16 @@ internal sealed class ZoneOverlay : OverlayWindow
             _sheets[i].Light.Tag = to;
             _sheets[i].Light.BeginAnimation(OpacityProperty, new DoubleAnimation(to, TimeSpan.FromMilliseconds(60)));
         }
+    }
+
+    /// <summary>The window in hand lies over the glass. Seen through it as well there would be two of it, and all the glass would be drawn anew for every step.</summary>
+    private void LeaveOut(IntPtr dragged)
+    {
+        if (dragged == IntPtr.Zero || (GlassWithout.Count > 0 && GlassWithout[0] == dragged)) return;
+        var all = new List<IntPtr> { dragged };
+        Win32.EnumWindows((h, _) => { if (Win32.GetWindow(h, 4 /* GW_OWNER */) == dragged) all.Add(h); return true; }, IntPtr.Zero);   // its dialogs, and our buttons on it
+        GlassWithout = all;
+        if (IsVisible) LiquidGlass.Refresh(Handle);
     }
 
     private void Fill(SnapZones.Screen screen, ZoneLayout layout)
